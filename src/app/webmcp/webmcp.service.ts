@@ -10,6 +10,7 @@ import { operationNeeds } from '../model-editor/operations';
 import {
   freeToolIndex,
   numberedToolLabel,
+  toolLabel,
   ToolType,
 } from '../model-editor/tools';
 import { textStyleLabel } from '../model-editor/text-styles';
@@ -949,7 +950,7 @@ export class WebMcp {
         name: 'save_project',
         title: 'Save the project',
         description:
-          'Saves the work in this browser: over the project it belongs to, or with `name` as a project of that name. Saving under the name of another saved project replaces it only with `overwrite`.',
+          'Saves the work in this browser: over the project it belongs to, or with `name` as a project of that name. Saving under the name of another saved project replaces it only with `overwrite`, once the user confirms.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -974,6 +975,17 @@ export class WebMcp {
               throw new Error(
                 `There’s already a saved project “${trimmed}”: pass overwrite to replace it.`,
               );
+            }
+            // What it holds is lost: the user says so, as for deleting.
+            if (
+              other &&
+              !(await this.commands.confirm(
+                `Replace “${other.name}”?`,
+                'An assistant asks to save the work over this saved project; what it holds now is lost.',
+                'Replace project',
+              ))
+            ) {
+              return { done: false, note: 'The user kept it.' };
             }
           }
           await this.store.saveProject(trimmed);
@@ -1180,7 +1192,7 @@ export class WebMcp {
         name: 'remove_library_tool',
         title: 'Remove a library tool',
         description:
-          'Removes a tool (by key) from this browser’s library. Projects using it keep their own copy.',
+          'Removes a tool (by key) from this browser’s library, once the user confirms. Projects using it keep their own copy.',
         inputSchema: {
           type: 'object',
           properties: { key: { type: 'string' } },
@@ -1189,8 +1201,17 @@ export class WebMcp {
         annotations: { consequentialHint: true },
         execute: async ({ key }: { key: string }) => {
           const library = await listLibrary();
-          if (!library.some((e) => e.key === key)) {
+          const entry = library.find((e) => e.key === key);
+          if (!entry) {
             throw new Error(`There’s no library tool “${key}”.`);
+          }
+          const confirmed = await this.commands.confirm(
+            `Remove “${toolLabel(entry.tool)}” from the library?`,
+            'An assistant asks to remove this tool from this browser’s library. Projects using it keep their own copy.',
+            'Remove tool',
+          );
+          if (!confirmed) {
+            return { done: false, note: 'The user kept it.' };
           }
           await removeFromLibrary(key);
           return { removed: key };

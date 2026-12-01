@@ -325,10 +325,12 @@
     "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
   },
   "drill-cycles": {
-    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
+    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there.",
+    "warnings": "New warning: these drill with canned cycles (G81–G83), which GRBL and FluidNC (the listed machine's controllers) don't run."
   },
   "drill-full-diameter": {
-    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
+    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there.",
+    "warnings": "New warning: these drill with canned cycles (G81–G83), which GRBL and FluidNC (the listed machine's controllers) don't run."
   },
   "drill-peck-chip-break": {
     "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
@@ -358,7 +360,8 @@
     "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
   },
   "shape-points-grid": {
-    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."
+    "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there.",
+    "warnings": "New warning: these drill with canned cycles (G81–G83), which GRBL and FluidNC (the listed machine's controllers) don't run."
   },
   "shape-points-list": {
     "material left": "The simulation cut a move straight up or down at its start, so plunges were never cut: drilled holes (and other straight plunges) left the material uncut. It now cuts them down to the bottom of the move: the holes are there."

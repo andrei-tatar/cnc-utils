@@ -143,3 +143,34 @@ describe('isPlainNumber', () => {
     }
   });
 });
+
+describe('expressions from elsewhere', () => {
+  const none = new Map<string, number>();
+
+  it('refuses ones nested too deep instead of running out of stack', () => {
+    const deep = '('.repeat(5000) + '1' + ')'.repeat(5000);
+    expect(() => evaluateExpression(deep, none)).toThrowError(
+      ExpressionError,
+      /too long|too deep/,
+    );
+    expect(() =>
+      evaluateExpression('('.repeat(150) + '1' + ')'.repeat(150), none),
+    ).toThrowError(ExpressionError, /too deep/);
+    expect(() => evaluateExpression('-'.repeat(1500) + '1', none)).toThrowError(
+      ExpressionError,
+      /too deep/,
+    );
+  });
+
+  it('refuses very long ones', () => {
+    expect(() =>
+      evaluateExpression(Array(200_000).fill('1').join('+'), none),
+    ).toThrowError(ExpressionError, /too long/);
+  });
+
+  it('still reads ordinary nesting', () => {
+    expect(
+      evaluateExpression('('.repeat(50) + '2' + ')'.repeat(50), none),
+    ).toBe(2);
+  });
+});

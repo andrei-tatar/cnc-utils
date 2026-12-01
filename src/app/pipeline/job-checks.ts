@@ -6,7 +6,11 @@ import type {
   ClearanceTool,
 } from '../../cam/clearance';
 import { axisHolders } from '../../cam/rotary-clearance';
-import { machineOf } from '../../cam/feeds-speeds';
+import {
+  CUSTOM_MACHINE,
+  DEFAULT_MACHINE,
+  machineOf,
+} from '../../cam/feeds-speeds';
 import { SimulatedStock } from '../../cam/simulate';
 import { simulationInput } from './simulation';
 import { resolveStock } from '../../cam/stock';
@@ -156,9 +160,25 @@ export function jobChecks(
         ]
       : [];
 
+  // Canned drilling cycles: the hobby controllers (GRBL, FluidNC — the
+  // listed machines run them) don't take them.
+  const listedMachine =
+    (model.gcode?.machine ?? DEFAULT_MACHINE) !== CUSTOM_MACHINE;
+  const cycles: JobWarning[] = cutOperations(listed)
+    .filter(
+      (op: any) =>
+        !op.disabled && op.type === 'drill' && op.output === 'cycles',
+    )
+    .map((op) => ({
+      level: listedMachine ? ('warning' as const) : ('note' as const),
+      text: `${name(op)}: written as canned cycles (G81–G83), which GRBL and FluidNC don't run: pick plain moves unless your controller takes them (LinuxCNC, Mach)`,
+      operationId: op.id,
+    }));
+
   return [
     ...turnedWrong,
     ...holderNote,
+    ...cycles,
     ...checkJob({
       stock,
       operations: checked,

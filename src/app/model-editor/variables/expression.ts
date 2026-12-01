@@ -177,10 +177,32 @@ function tokenize(text: string): Token[] {
  * its operation, a function's name, brackets and commas to its call).
  * Throws an `ExpressionError` when it can't be read.
  */
+/** The longest expression read (characters). */
+const MAX_LENGTH = 2000;
+/** How deep brackets, calls and signs may nest. */
+const MAX_DEPTH = 100;
+
 function parse(text: string): { root: Node; parts: Part[] } {
+  // Bounded, so a project from elsewhere (a link, a file) can't hold one
+  // that runs out of stack, which would take every pipeline down with it.
+  if (text.length > MAX_LENGTH) {
+    throw new ExpressionError(`too long (over ${MAX_LENGTH} characters)`);
+  }
   const tokens = tokenize(text);
   const parts: Part[] = [];
   let i = 0;
+  let depth = 0;
+  /** Into a bracket, a call or a sign: not too deep. */
+  const nested = <T>(inner: () => T): T => {
+    if (++depth > MAX_DEPTH) {
+      throw new ExpressionError(`nested too deep (over ${MAX_DEPTH} levels)`);
+    }
+    try {
+      return inner();
+    } finally {
+      depth--;
+    }
+  };
   const peek = () => tokens[i];
   const isOp = (op: string) => {
     const token = tokens[i];
@@ -224,7 +246,7 @@ function parse(text: string): { root: Node; parts: Part[] } {
   const unary = (): Node => {
     if (isOp('-') || isOp('+')) {
       const token = tokens[i++] as Token & { op: string };
-      const arg = unary();
+      const arg = nested(unary);
       const node: Node = {
         kind: 'unary',
         op: token.op,
@@ -245,7 +267,7 @@ function parse(text: string): { root: Node; parts: Part[] } {
       return base;
     }
     const token = tokens[i++];
-    const exponent = unary();
+    const exponent = nested(unary);
     const node: Node = {
       kind: 'binary',
       op: '^',
@@ -281,11 +303,11 @@ function parse(text: string): { root: Node; parts: Part[] } {
     }
     if (token.kind === 'name') {
       i++;
-      return isOp('(') ? call(token) : leaf(token);
+      return isOp('(') ? nested(() => call(token)) : leaf(token);
     }
     if (isOp('(')) {
       const open = tokens[i++];
-      const inner = sum();
+      const inner = nested(sum);
       const close = expect(')');
       const node: Node = {
         kind: 'group',

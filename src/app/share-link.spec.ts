@@ -32,3 +32,26 @@ describe('share links', () => {
     );
   });
 });
+
+describe('a link that unpacks to too much', () => {
+  it('is refused as too big, without unpacking it all', async () => {
+    // 80 MB of spaces gzips to under 100 KB.
+    const cs = new CompressionStream('gzip');
+    const writer = cs.writable.getWriter();
+    const chunk = new Uint8Array(1024 * 1024).fill(32);
+    (async () => {
+      for (let k = 0; k < 80; k++) await writer.write(chunk);
+      await writer.close();
+    })().catch(() => {});
+    const bytes = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const data = btoa(binary)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    await expectAsync(sharedProject(data)).toBeRejectedWithError(/too big/);
+  });
+});

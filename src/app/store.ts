@@ -49,9 +49,50 @@ export async function loadModelFromMetadata(
   writer.write(bytes).catch(() => {});
   writer.close().catch(() => {});
 
-  const arrayBuffer = await new Response(cs.readable).arrayBuffer();
-  const decoded = new TextDecoder().decode(arrayBuffer);
+  const decoded = new TextDecoder().decode(await readAtMost(cs.readable));
   return JSON.parse(decoded);
+}
+
+/**
+ * The most a project may come to once decompressed (bytes): a big imported
+ * picture or model is a few megabytes; a link or file that unpacks to far
+ * more (a "gzip bomb") would fill the memory before it could be refused.
+ */
+export const MAX_PROJECT_BYTES = 64 * 1024 * 1024;
+
+/** A project that unpacks to more than `MAX_PROJECT_BYTES`. */
+export class ProjectTooBigError extends Error {
+  constructor() {
+    super(
+      `the project is too big (over ${MAX_PROJECT_BYTES / 1024 / 1024} MB unpacked)`,
+    );
+  }
+}
+
+/** All of `stream`, refusing it once it's over `MAX_PROJECT_BYTES`. */
+async function readAtMost(
+  stream: ReadableStream<Uint8Array>,
+): Promise<Uint8Array> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > MAX_PROJECT_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new ProjectTooBigError();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
+  }
+  return bytes;
 }
 
 /**

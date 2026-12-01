@@ -15,7 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - run: npm install && npm run build
+      # The lockfile as it is: what was tested is what's deployed.
+      - run: npm ci
+      # Ubuntu 24.04 keeps Chrome's sandbox from starting without this.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm test -- --watch=false --browsers=ChromeHeadless
+      - run: npm run build
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

@@ -1,5 +1,9 @@
 import { ModelType } from './model-editor/model';
-import { getModelMetadata, loadModelFromMetadata } from './store';
+import {
+  getModelMetadata,
+  loadModelFromMetadata,
+  ProjectTooBigError,
+} from './store';
 import { migrateModel } from './model-editor/migrations';
 
 /** Where in a link's fragment the project is: `#project=…`. */
@@ -48,7 +52,8 @@ export async function sharedProject(data: string): Promise<ModelType> {
   let stored: unknown;
   try {
     stored = await loadModelFromMetadata(padded);
-  } catch {
+  } catch (error) {
+    if (error instanceof ProjectTooBigError) throw error;
     throw new Error('the link is cut short or damaged');
   }
   if (!stored || typeof stored !== 'object') {

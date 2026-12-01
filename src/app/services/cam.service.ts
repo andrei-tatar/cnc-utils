@@ -82,6 +82,7 @@ import {
   unresolvedNumbers,
 } from '../model-editor/variables/resolve';
 import { failedOperations$ } from '../pipeline/failed-operations';
+import { ProjectCommands } from '../projects/project-commands.service';
 import { ShapeEditing, shapeEditing } from '../model-editor/shape-editing';
 import { ShapeExporter } from '../model-editor/shapes/shape-export';
 import { collapsedSections$ } from '../model-editor/components/collapsed-sections';
@@ -114,6 +115,7 @@ import {
 export class CamService implements ShapeExporter {
   private store = inject(ModelStore);
   private workTracker = inject(WorkTracker);
+  private commands = inject(ProjectCommands);
 
   /**
    * The model with the variables worked out and put in place of the
@@ -434,7 +436,23 @@ export class CamService implements ShapeExporter {
         // download tries again.
         concatMap(async (how) => {
           try {
-            return { how, files: await this.gcode(how, true) };
+            const files = await this.gcode(how, true);
+            // Operations whose routing failed aren't in it: say so first.
+            const failed = failureWarnings(
+              await firstValueFrom(failedOperations$),
+              await firstValueFrom(this.model$),
+            );
+            if (
+              failed.length &&
+              !(await this.commands.confirm(
+                'Download incomplete G-code?',
+                `${failed.map((w) => w.text).join('. ')}.`,
+                'Download anyway',
+              ))
+            ) {
+              return null;
+            }
+            return { how, files };
           } catch (error) {
             reportError('writing the G-code', error);
             return null;

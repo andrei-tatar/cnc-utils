@@ -49,6 +49,9 @@ export type ImageEngraveOptions = {
   geometry?: GeometrySettings;
 };
 
+/** How far above the surface the bit goes from one line to the next (mm). */
+const LINK_LIFT = 0.5;
+
 /** Longer images are scaled down to this many pixels first. */
 const MAX_PIXELS = 2400;
 
@@ -70,14 +73,12 @@ export async function routeImageEngrave(
   for (const { points, linked } of await imageEngraveRuns(input, options)) {
     const [first, ...rest] = points;
     if (linked) {
-      // Up out of the groove, across at the surface, into the next one.
-      if (at.z < 0) {
-        builder.carveTo(at.x, at.y, 0);
-      }
-      builder.carveTo(first.x, first.y, 0);
-      if (first.z < 0) {
-        builder.plunge(first.z);
-      }
+      // Up out of the groove, across just above the surface (a V-bit's
+      // point dragged along it would scratch a board that isn't quite
+      // flat), down into the next one.
+      builder.carveTo(at.x, at.y, LINK_LIFT);
+      builder.carveTo(first.x, first.y, LINK_LIFT);
+      builder.plunge(first.z);
     } else {
       builder.goToSafeHeight();
       builder.travelTo(first.x, first.y);

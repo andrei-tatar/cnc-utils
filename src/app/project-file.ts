@@ -2,7 +2,7 @@ import { EMPTY, map, Observable, of, switchMap } from 'rxjs';
 import { readFile } from '../util';
 import { ModelType } from './model-editor/model';
 import { migrateModel } from './model-editor/migrations';
-import { loadModelFromGcode } from './store';
+import { loadModelFromGcode, ProjectTooBigError } from './store';
 
 /** Saves `data` as a file through the browser's download. */
 export function downloadFile(
@@ -39,7 +39,8 @@ export async function modelFromNcText(content: string): Promise<ModelType> {
   let stored: unknown;
   try {
     stored = await loadModelFromGcode(content);
-  } catch {
+  } catch (error) {
+    if (error instanceof ProjectTooBigError) throw error;
     throw new Error('the project in it can’t be read (the file is damaged)');
   }
   if (!stored) {
