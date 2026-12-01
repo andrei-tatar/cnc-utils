@@ -88,7 +88,7 @@ export type JobAction = {
             class="project_name"
             [class.project_name--untitled]="!project()"
           >
-            {{ project()?.name || 'Untitled project' }}
+            {{ project()?.name || workName() || 'Untitled project' }}
           </span>
         </button>
         <div ngbDropdownMenu class="menu">
@@ -1095,6 +1095,8 @@ export class ToolbarComponent implements AfterViewInit, OnDestroy {
   readonly themeChange = output<ThemeChoice>();
   /** A computation is running: shows the spinner, blocks the download. */
   readonly working = input(false);
+  /** What unsaved work is called (a template's name), '' for nothing. */
+  readonly workName = input('');
   /** What's being worked out, while it is (see `WorkTracker.progress$`). */
   readonly progress = input<WorkProgress | null>(null);
   /** Something was stopped, and can be worked out again. */

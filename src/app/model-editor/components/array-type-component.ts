@@ -14,6 +14,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { ProjectCommands } from '../../projects/project-commands.service';
 import {
   FieldArrayType,
   FormlyFieldConfig,
@@ -401,6 +402,23 @@ export type ItemDialog = {
       color: var(--bs-secondary-color);
       background: var(--editor-chip-bg);
       white-space: nowrap;
+      // The name comes first: the type gives way before it does.
+      flex: 0 3 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    // A narrow header (the editor at its usual width): the item's name gets
+    // the room, its type shows inside it (and the tag, a rotation, stays).
+    .item_header {
+      container-type: inline-size;
+    }
+
+    @container (max-width: 440px) {
+      .item_type:not(.item_tag) {
+        display: none;
+      }
     }
 
     .item_tag {
@@ -785,6 +803,7 @@ export type ItemDialog = {
                   <span
                     class="item_name"
                     [class.item_name--auto]="!field.model?.name && describeItem"
+                    [title]="ownName(field.model)"
                     >{{ ownName(field.model) }}</span
                   >
                   @if (itemType(field.model); as type) {
@@ -1008,6 +1027,7 @@ export class ArrayTypeComponent
   private injector = inject(Injector);
   private changes = inject(ChangeDetectorRef);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private commands = inject(ProjectCommands);
   /** Following the collapsed sections, opened from elsewhere too. */
   private collapsedSync?: Subscription;
   collapsed = false;
@@ -1101,8 +1121,16 @@ export class ArrayTypeComponent
       size: dialog.aside ? 'lg' : undefined,
       centered: true,
       scrollable: true,
-      // A click beside the dialog doesn't throw the edits away.
+      // A click beside the dialog doesn't throw the edits away, and Esc or
+      // Cancel ask first when there are some.
       backdrop: 'static',
+      beforeDismiss: () =>
+        !draft.form.dirty ||
+        this.commands.confirm(
+          'Discard your changes?',
+          `What you changed in this ${this.itemLabel} isn’t saved.`,
+          'Discard',
+        ),
       windowClass: 'editor-dialog',
       ariaLabelledBy: 'item-dialog-title',
     });

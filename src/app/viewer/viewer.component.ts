@@ -235,6 +235,34 @@ function tipTexture(): CanvasTexture {
   template: `
     <canvas #canvas></canvas>
     <div class="labels" #labels aria-hidden="true"></div>
+    @if (empty) {
+      <div class="empty-guide">
+        <h2 class="empty-guide_title">Nothing to cut yet</h2>
+        <p class="empty-guide_lead">
+          Open one of the <strong>Templates</strong> (top right) to start from a
+          finished job, or build one in the editor:
+        </p>
+        <ol class="empty-guide_steps">
+          <li>
+            <strong>Add a shape</strong>: what's cut (a rectangle, text, an
+            SVG…)
+          </li>
+          <li>
+            <strong>Add a tool</strong>: the bit, with its feeds and speeds
+          </li>
+          <li>
+            <strong>Add an operation</strong>: how that tool cuts that shape (a
+            pocket, a profile…)
+          </li>
+          <li>
+            Check the toolpaths here, then download the <strong>G-code</strong>
+          </li>
+        </ol>
+        <p class="empty-guide_tip">
+          You can also drop an .svg, .stl or .nc file anywhere.
+        </p>
+      </div>
+    }
     <app-cube-preview
       [dark]="palette$.value === DARK_PALETTE"
       [camera]="camera"
@@ -611,6 +639,49 @@ function tipTexture(): CanvasTexture {
       }
     }
 
+    .empty-guide {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(420px, calc(100% - 96px));
+      padding: 18px 22px;
+      border-radius: 10px;
+      background: var(--pv-panel-solid);
+      border: 1px solid var(--pv-border);
+      color: var(--pv-text);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      pointer-events: none;
+      box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+    }
+
+    .empty-guide strong,
+    .empty-guide_title {
+      color: var(--pv-strong);
+    }
+
+    .empty-guide_title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .empty-guide_lead,
+    .empty-guide_tip {
+      margin: 0 0 6px;
+    }
+
+    .empty-guide_steps {
+      margin: 0 0 8px;
+      padding-left: 1.3em;
+    }
+
+    .empty-guide_tip {
+      opacity: 0.75;
+      margin: 0;
+    }
+
     .hud {
       position: absolute;
       left: 8px;
@@ -776,6 +847,9 @@ export class ViewerComponent implements OnInit, OnDestroy {
     this.refitsSeen = value;
   }
   private refitsSeen: number | null = null;
+
+  /** The project has nothing in it yet: the preview says how to start. */
+  @Input() empty = false;
 
   /** The shape being edited (open in the editor) and its points. */
   @Input()

@@ -35,6 +35,7 @@ import {
   EditHandle,
   movePoint,
   moveShape,
+  pickShape,
   selectShape,
 } from './model-editor/shape-editing';
 import {
@@ -170,6 +171,14 @@ export class AppComponent {
   );
   /** A narrow window (a phone, a tablet upright): one pane at a time. */
   readonly narrow = computed(() => this.windowWidth() < NARROW_WIDTH);
+  /** Nothing to cut yet: no shapes, no operations (the preview guides). */
+  readonly emptyProject = toSignal(
+    this.store.changes$.pipe(
+      map((model) => !model.shapes?.length && !model.operations?.length),
+      distinctUntilChanged(),
+    ),
+    { initialValue: false },
+  );
   /** The tabs a narrow window shows (G-code only while it's open). */
   readonly narrowPanes = computed(() => [
     { id: 'editor' as Pane, label: 'Editor' },
@@ -226,6 +235,22 @@ export class AppComponent {
    */
   onShapeSelect(shapeId: string | null) {
     this.store.set(selectShape(this.store.value, shapeId));
+    this.revealShape(shapeId);
+  }
+
+  /**
+   * A click in the preview: as `onShapeSelect`, but an operation open in
+   * the editor stays open when its own shape (or nothing) is clicked.
+   */
+  onShapePick(shapeId: string | null) {
+    const picked = pickShape(this.store.value, shapeId);
+    if (!picked) return;
+    this.store.set(picked);
+    this.revealShape(shapeId);
+  }
+
+  /** The shape open in the editor, its section open and scrolled to. */
+  private revealShape(shapeId: string | null) {
     if (!shapeId) return;
     const collapsed = readCollapsedSections();
     if (collapsed.includes('shapes')) {

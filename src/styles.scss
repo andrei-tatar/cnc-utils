@@ -250,13 +250,19 @@ formly-wrapper-form-field > div > formly-field-number {
   gap: 6px;
 
   > .variable-name {
-    flex: 0 0 32%;
-    min-width: 0;
+    // As wide as the name (between a third and over half the row), so a
+    // long one isn't cut off.
+    flex: 0 1 auto;
+    min-width: 32%;
+    max-width: 55%;
 
     // Like the values (number fields), which are expressions.
     .form-control {
       font-family: var(--code-font);
       font-variant-ligatures: none;
+      field-sizing: content;
+      min-width: 100%;
+      max-width: 100%;
     }
   }
 

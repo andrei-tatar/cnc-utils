@@ -7,6 +7,7 @@
     (resume)="workTracker.resume()"
     [projects]="(store.projects$ | async) ?? []"
     [project]="(store.project$ | async) ?? null"
+    [workName]="(store.workName$ | async) ?? ''"
     [cloudUser]="store.cloud.user$ | async"
     [cloudProjects]="store.cloud.projects$ | async"
     [pending]="(store.pending$ | async) ?? false"
@@ -74,6 +75,7 @@
     @defer (on immediate) {
       <app-viewer
         [refits]="refits()"
+        [empty]="emptyProject()"
         [class.off]="narrow() && shownPane() !== 'preview'"
         [dark]="theme.dark()"
         [shapes]="cam.shapes$"
@@ -91,7 +93,7 @@
         (simulationQualityChange)="cam.setSimulationQuality($event)"
         [models]="cam.models$ | async"
         [editing]="cam.editing$ | async"
-        (shapeSelect)="onShapeSelect($event)"
+        (shapeSelect)="onShapePick($event)"
         (shapeMove)="onShapeMove($event)"
         (pointMove)="onPointMove($event)"
         [gcodeShown]="(cam.gcodeShown$ | async) ?? false"

@@ -50,6 +50,17 @@ import { showNotice } from '../notices';
 const SAVE_DELAY = 500;
 /** The channel tabs tell each other on when they keep the work. */
 const WORK_CHANNEL = 'cnc-utils-work';
+/** Where the work's name (see `workName$`) is kept. */
+const WORK_NAME_KEY = 'ui.workName';
+
+function loadWorkName(): string {
+  try {
+    return localStorage.getItem(WORK_NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /** Following another tab's work waits for a pause in its saving. */
 const FOLLOW_DELAY = 1000;
 /**
@@ -249,7 +260,22 @@ export class ModelStore {
 
   /** Replaces the project with a template one. */
   async openTemplate(template: Template) {
-    this.replace(await loadTemplate(template), null);
+    this.replace(await loadTemplate(template), null, template.name);
+  }
+
+  /**
+   * What unsaved work is called until it's saved as a project: the name of
+   * the template it was opened from ('' for none). Kept for the next visit.
+   */
+  readonly workName$ = new BehaviorSubject<string>(loadWorkName());
+
+  private setWorkName(name: string) {
+    if (name === this.workName$.value) return;
+    this.workName$.next(name);
+    try {
+      if (name) localStorage.setItem(WORK_NAME_KEY, name);
+      else localStorage.removeItem(WORK_NAME_KEY);
+    } catch {}
   }
 
   /** The saved project the work belongs to, if any. */
@@ -296,6 +322,7 @@ export class ModelStore {
         model,
       );
       this.saved$.next({ project, model });
+      this.setWorkName('');
       this.persist();
     });
     // Saved by name: ask the browser not to clear the site's storage when
@@ -471,8 +498,12 @@ export class ModelStore {
       });
   }
 
-  /** Puts `model` in place of the work, as the given saved project or none. */
-  private replace(model: ModelType, project: Project | null) {
+  /**
+   * Puts `model` in place of the work, as the given saved project or none
+   * (`workName`: what it's called meanwhile, e.g. the template's name).
+   */
+  private replace(model: ModelType, project: Project | null, workName = '') {
+    this.setWorkName(project ? '' : workName);
     this.saved$.next(project && { project, model: snapshot(model) });
     this.model$.next(model);
     this.persist();

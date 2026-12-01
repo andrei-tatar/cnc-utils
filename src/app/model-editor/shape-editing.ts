@@ -1,5 +1,7 @@
 import { CamPoint } from '../../cam/types';
 import { ModelType } from './model';
+import { borrowedShapeId } from './operations/describe';
+import { flatOperations } from './operations/flatten';
 
 /**
  * A point of a shape that can be dragged in the preview: a polyline's or a
@@ -226,6 +228,28 @@ export function selectShape(
       ? (model.operations ?? []).map((o: any) => closeOperation(o))
       : model.operations,
   };
+}
+
+/**
+ * A shape clicked in the preview (null: off every shape): opened in the
+ * editor (`selectShape`) — unless an operation is open there and it's the
+ * shape that operation cuts, or nothing was hit: the operation being worked
+ * on stays open (a click on its shape is mostly to look at it, or to give
+ * the preview the focus). Returns null when nothing changes.
+ */
+export function pickShape(
+  model: ModelType,
+  shapeId: string | null,
+): ModelType | null {
+  const operations = flatOperations(model.operations ?? []);
+  const open = operations.filter((o: any) => o?.expanded);
+  if (open.length) {
+    if (!shapeId) return null;
+    if (open.some((o) => borrowedShapeId(o, operations) === shapeId)) {
+      return null;
+    }
+  }
+  return selectShape(model, shapeId);
 }
 
 function closeOperation(o: any): any {

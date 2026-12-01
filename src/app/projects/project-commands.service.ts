@@ -179,7 +179,9 @@ export class ProjectCommands {
         : current
           ? 'Save as new project'
           : 'Save project',
-      initialName: current ? `${current.name} (copy)` : '',
+      initialName: current
+        ? `${current.name} (copy)`
+        : this.store.workName$.value,
       takenNames: taken.map((project) => project.name),
     });
     const name: string | false = await ref.result.catch(() => false);

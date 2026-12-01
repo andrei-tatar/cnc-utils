@@ -2,6 +2,7 @@ import { emptyModel, ModelType } from './model';
 import {
   movePoint,
   moveShape,
+  pickShape,
   selectedShapeId,
   selectShape,
   shapeEditing,
@@ -172,5 +173,34 @@ describe('editing a shape in the preview', () => {
       (moveShape(expression, 'p', 1, 1, ids).shapes[0] as any).transforms
         .length,
     ).toBe(2);
+  });
+});
+
+describe('pickShape', () => {
+  const model = (opExpanded: boolean): any => ({
+    ...emptyModel(),
+    shapes: [
+      { id: 'a', type: 'circle', expanded: false },
+      { id: 'b', type: 'circle', expanded: false },
+    ],
+    operations: [
+      { id: 'op', type: 'pocket', shapeId: 'a', expanded: opExpanded },
+    ],
+  });
+
+  it('keeps an open operation when its own shape, or nothing, is clicked', () => {
+    expect(pickShape(model(true), 'a')).toBeNull();
+    expect(pickShape(model(true), null)).toBeNull();
+  });
+
+  it('opens another shape, closing the operation', () => {
+    const picked: any = pickShape(model(true), 'b');
+    expect(picked.shapes.find((s: any) => s.id === 'b').expanded).toBeTrue();
+    expect(picked.operations[0].expanded).toBeFalse();
+  });
+
+  it('opens the shape clicked when no operation is open', () => {
+    const picked: any = pickShape(model(false), 'a');
+    expect(picked.shapes[0].expanded).toBeTrue();
   });
 });
