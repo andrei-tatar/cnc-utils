@@ -30,22 +30,22 @@ Every number field takes an expression: `width / 2 + 3`, `sqrt(2) * side`, `1/4i
 
 ### Shapes
 
-| Shape | |
-| --- | --- |
-| rectangle, circle, slot | the basics, with corner radius for rectangles |
-| line, lines through points | open (or closed) paths through typed points |
-| path data | SVG path commands, typed or pasted |
-| svg | an SVG file — click or drop it onto the field |
-| text | any [Google Font](https://fonts.google.com/); size by cap height, spacing, alignment — its own, or a text style's |
-| image trace | the outline of a picture's dark areas |
-| 3D model | an STL or 3MF file for a relief to carve, placed in 3D: move, align, rotate, scale |
-| points / hole pattern | drill points in a grid, on a circle or listed |
-| panel with joints | a panel with finger joints, tenons or dovetails on its edges |
-| mortises, dado / groove | through slots for a panel's tenons; a groove as wide as a panel, for shelves and backs |
-| European hinge cup, bowtie | a 35 mm hinge cup with its screw holes; a butterfly key |
-| boolean | union, intersection, difference or xor of other shapes — drill points too: hole patterns joined, or only the points inside (or outside) another shape |
-| copy of a shape | another shape's result, for transforms of its own |
-| nest parts on a sheet, with a nest's parts | lay out copies of other shapes on sheets; place dados and grooves wherever a nest's part goes |
+| Shape                                      |                                                                                                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rectangle, circle, slot                    | the basics, with corner radius for rectangles                                                                                                         |
+| line, lines through points                 | open (or closed) paths through typed points                                                                                                           |
+| path data                                  | SVG path commands, typed or pasted                                                                                                                    |
+| svg                                        | an SVG file — click or drop it onto the field                                                                                                         |
+| text                                       | any [Google Font](https://fonts.google.com/); size by cap height, spacing, alignment — its own, or a text style's                                     |
+| image trace                                | the outline of a picture's dark areas                                                                                                                 |
+| 3D model                                   | an STL or 3MF file for a relief to carve, placed in 3D: move, align, rotate, scale                                                                    |
+| points / hole pattern                      | drill points in a grid, on a circle or listed                                                                                                         |
+| panel with joints                          | a panel with finger joints, tenons or dovetails on its edges                                                                                          |
+| mortises, dado / groove                    | through slots for a panel's tenons; a groove as wide as a panel, for shelves and backs                                                                |
+| European hinge cup, bowtie                 | a 35 mm hinge cup with its screw holes; a butterfly key                                                                                               |
+| boolean                                    | union, intersection, difference or xor of other shapes — drill points too: hole patterns joined, or only the points inside (or outside) another shape |
+| copy of a shape                            | another shape's result, for transforms of its own                                                                                                     |
+| nest parts on a sheet, with a nest's parts | lay out copies of other shapes on sheets; place dados and grooves wherever a nest's part goes                                                         |
 
 A shape can be marked as a **clamp** (a keep-out zone the checks watch). Each shape has a chain of **transforms**, applied in order: move, align, rotate, scale, scale to size, flip, mirror copy, repeat (grid), polar array, offset, round / bevel corners, dogbone corners, simplify, convex hull, bounding rectangle, centre marks and **tabs** (holding tabs placed on the shape, kept by every operation that cuts it). Any shape can be exported as SVG.
 
@@ -55,24 +55,24 @@ End mills, ball noses, tapered ball noses (for reliefs), bull noses, V-bits, dri
 
 ### Operations
 
-| Operation | Bit | |
-| --- | --- | --- |
-| profile | cutter | along the outline — outside, inside or on the line; climb or conventional; finishing pass, onion skin, arc lead-ins |
-| pocket | cutter | clear the inside in depth steps: offset rings, raster lines, or adaptive (the bit never takes more than the stepover) |
-| rest machining | end mill | what a pocket's bigger bit couldn't reach, with its own depths, leave stock and overlap |
-| flat | cutter | surface an area with parallel passes |
-| drill | any | holes at points or shape centres, with pecks, dwell, or canned cycles |
-| helical bore | end mill | holes bigger than the bit, spiralling down |
-| keyhole slot | keyhole cutter | plunge, run the slot, come back |
-| chamfer | V-bit | bevel the edges of a part or the rim of a hole |
-| v-carve | V-bit | depth following the shape's width, with sharp corners, a max depth and flat-bottom clearing — or a full V, or one pass along the centre line |
-| v-carve roughing | end mill | rough out a v-carve so the V-bit only finishes the walls |
-| v-carve inlay plug, flat inlay plug | V-bit / end mill | the plug for a v-carved or flat-bottomed inlay |
-| image engraving, and its clearing | V-bit / end mill | engrave a picture, each line as deep as the image is dark; smoothing takes out a picture's grain |
-| 3D relief, and its roughing | ball nose or tapered ball nose / end mill | carve a relief from a height map (light high, dark deep; a 16-bit PNG keeps its depth) or a 3D model shape, roughed out first with an end mill |
-| turn the board over | — | two-sided jobs: what's below it is cut on the back, with dowel holes to line the board up |
-| round the stock | end mill | with the stock on a rotary axis: turn a square blank into a cylinder, or a cylinder down to a diameter |
-| rotate, rotary repeat | — | with the stock on a rotary axis: turn it, or cut a list of operations at several angles |
+| Operation                           | Bit                                       |                                                                                                                                                |
+| ----------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| profile                             | cutter                                    | along the outline — outside, inside or on the line; climb or conventional; finishing pass, onion skin, arc lead-ins                            |
+| pocket                              | cutter                                    | clear the inside in depth steps: offset rings, raster lines, or adaptive (the bit never takes more than the stepover)                          |
+| rest machining                      | end mill                                  | what a pocket's bigger bit couldn't reach, with its own depths, leave stock and overlap                                                        |
+| flat                                | cutter                                    | surface an area with parallel passes                                                                                                           |
+| drill                               | any                                       | holes at points or shape centres, with pecks, dwell, or canned cycles                                                                          |
+| helical bore                        | end mill                                  | holes bigger than the bit, spiralling down                                                                                                     |
+| keyhole slot                        | keyhole cutter                            | plunge, run the slot, come back                                                                                                                |
+| chamfer                             | V-bit                                     | bevel the edges of a part or the rim of a hole                                                                                                 |
+| v-carve                             | V-bit                                     | depth following the shape's width, with sharp corners, a max depth and flat-bottom clearing — or a full V, or one pass along the centre line   |
+| v-carve roughing                    | end mill                                  | rough out a v-carve so the V-bit only finishes the walls                                                                                       |
+| v-carve inlay plug, flat inlay plug | V-bit / end mill                          | the plug for a v-carved or flat-bottomed inlay                                                                                                 |
+| image engraving, and its clearing   | V-bit / end mill                          | engrave a picture, each line as deep as the image is dark; smoothing takes out a picture's grain                                               |
+| 3D relief, and its roughing         | ball nose or tapered ball nose / end mill | carve a relief from a height map (light high, dark deep; a 16-bit PNG keeps its depth) or a 3D model shape, roughed out first with an end mill |
+| turn the board over                 | —                                         | two-sided jobs: what's below it is cut on the back, with dowel holes to line the board up                                                      |
+| round the stock                     | end mill                                  | with the stock on a rotary axis: turn a square blank into a cylinder, or a cylinder down to a diameter                                         |
+| rotate, rotary repeat               | —                                         | with the stock on a rotary axis: turn it, or cut a list of operations at several angles                                                        |
 
 Items with problems (a missing value, a deleted tool or shape, the wrong bit…) are outlined in red, with a "to fix" count on their section.
 

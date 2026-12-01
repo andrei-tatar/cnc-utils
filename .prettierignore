@@ -1,2 +1,5 @@
 # A copy of three's SVGLoader, kept as upstream wrote it.
 src/worker/work/svg-loader.js
+# Built or local only (not in git).
+kernel/target/
+.claude/

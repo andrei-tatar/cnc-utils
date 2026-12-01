@@ -18,7 +18,9 @@ export async function simplifyShapes(
       const simple = simplifyPolygon(poly, tolerance);
       const enough =
         simple.vertices.length >= (poly.close ? 3 : 2) ||
-        (poly.close && simple.vertices.length > 1 && simple.vertices.some((v) => v.bulge));
+        (poly.close &&
+          simple.vertices.length > 1 &&
+          simple.vertices.some((v) => v.bulge));
       return enough ? [simple] : [];
     }),
   }));
