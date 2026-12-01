@@ -1,0 +1,277 @@
+import type { ClearanceProblem, ClearanceTool } from './clearance';
+import {
+  distanceToAxis,
+  operationPointOnBlank,
+  Rotary,
+  rotaryTop,
+  wrappedPointOnBlank,
+  wrapRadius,
+} from './rotary';
+import {
+  blankHeightmap,
+  Heightmap,
+  SimulatedStock,
+  sweep,
+  toolProfile,
+} from './simulate';
+import {
+  frameBlock,
+  frameKey,
+  materialField,
+  sweepWrapped,
+  unrolledBlock,
+} from './simulate-rotary';
+import type { StockOptions } from './stock';
+import type { CamPath, CamPoint3 } from './types';
+
+/**
+ * What holds a blank on a rotary axis, as far as the bit can hit it: a
+ * cylinder round the axis from `from` to `to` along it (either may be
+ * infinite: the chuck's body and the axis' housing go on past it).
+ */
+export type AxisHolder = {
+  kind: 'chuck' | 'tailstock';
+  from: number;
+  to: number;
+  radius: number;
+};
+
+/** Material this little in front of the bit doesn't count (mm). */
+const TOLERANCE = 0.1;
+/** Moves are looked at about this often for the chuck (mm). */
+const HOLDER_STEP = 1;
+/** Directions round the bit's end that rapids are looked at in. */
+const RING = 6;
+
+/**
+ * The chuck and tailstock a blank on a rotary axis is held by, where the
+ * stock says (none it doesn't give a size for): the chuck at the end of the
+ * stock along the axis that `chuckEnd` says, its jaws `chuckGrip` onto it,
+ * and the tailstock at the other end.
+ */
+export function axisHolders(stock: StockOptions): AxisHolder[] {
+  if (!stock.enabled || stock.mount !== 'rotary') return [];
+  const alongX = stock.rotaryAlong !== 'y';
+  const start = alongX ? stock.x : stock.y;
+  const end = start + (alongX ? stock.width : stock.height);
+  const atEnd = stock.chuckEnd === 'end';
+  const grip = Math.max(0, stock.chuckGrip ?? 0);
+  const holders: AxisHolder[] = [];
+  if ((stock.chuckDiameter ?? 0) > 0) {
+    holders.push({
+      kind: 'chuck',
+      ...(atEnd
+        ? { from: end - grip, to: Infinity }
+        : { from: -Infinity, to: start + grip }),
+      radius: stock.chuckDiameter! / 2,
+    });
+  }
+  if ((stock.tailstockDiameter ?? 0) > 0) {
+    holders.push({
+      kind: 'tailstock',
+      ...(atEnd ? { from: -Infinity, to: start } : { from: end, to: Infinity }),
+      radius: stock.tailstockDiameter! / 2,
+    });
+  }
+  return holders;
+}
+
+/**
+ * Runs a job cut from more than one side — the stock turned on a rotary
+ * axis, or the board turned over (`rotary`: `flipAxis`) — in order over
+ * the blank (`stock`, at 0°), cutting as it goes in each angle's frame
+ * (see `rotaryHeightmap`), and finds rapids into material no cut has
+ * cleared yet, whichever angle cut it, and moves of the bit into what holds
+ * the blank (`holders`). The bit's end is looked at at its tip and round
+ * its edge; wrapped, at its tip.
+ */
+export function checkRotaryClearances(
+  paths: CamPath[],
+  tools: Record<string, ClearanceTool>,
+  rotary: Rotary,
+  stock: SimulatedStock,
+  holders: AxisHolder[],
+  maxCells = 250_000,
+): ClearanceProblem[] {
+  // A heightmap for each angle cut at, all blank to start with.
+  const keys = [
+    ...new Set(paths.filter((p) => p.type === 'carve').map(frameKey)),
+  ];
+  const perFrame = Math.max(
+    20_000,
+    Math.floor(maxCells / Math.max(1, keys.length)),
+  );
+  const maps = new Map<string, Heightmap>();
+  const all: { angle: number; wrapped?: true; map: Heightmap }[] = [];
+  for (const key of keys) {
+    const path = paths.find((p) => p.type === 'carve' && frameKey(p) === key)!;
+    const angle = path.rotation ?? 0;
+    const map = blankHeightmap(
+      path.wrapped
+        ? unrolledBlock(rotary, stock)
+        : frameBlock(rotary, stock, angle),
+      perFrame,
+    );
+    maps.set(key, map);
+    all.push({ angle, ...(path.wrapped ? { wrapped: true } : {}), map });
+  }
+  const { inside } = materialField(all, rotary, stock);
+  const outermost = wrapRadius(rotary);
+  const cell = Math.min(...all.map((m) => m.map.cell), 1);
+
+  const found = new Map<string, ClearanceProblem>();
+  const note = (
+    operationId: string,
+    kind: ClearanceProblem['kind'],
+    depth: number,
+    at: CamPoint3,
+  ) => {
+    const key = `${operationId}|${kind}`;
+    const known = found.get(key);
+    if (!known) {
+      found.set(key, { operationId, kind, depth, at, count: 1 });
+      return;
+    }
+    known.count++;
+    if (depth > known.depth) {
+      known.depth = depth;
+      known.at = at;
+    }
+  };
+
+  /** How far into the material a point of `path` is (≤ 0: clear). */
+  const depthAt = (path: CamPath, p: CamPoint3) => {
+    const q = path.wrapped
+      ? wrappedPointOnBlank(rotary, path.rotation ?? 0, p)
+      : operationPointOnBlank(rotary, path.rotation ?? 0, p);
+    if (distanceToAxis(rotary, q) > outermost + TOLERANCE) return -Infinity;
+    return inside(q.x, q.y, q.z);
+  };
+
+  for (const path of paths) {
+    const id = path.sourceOperationId ?? '';
+    const tool = tools[id];
+    const r = tool && tool.diameter > 0 ? tool.diameter / 2 : 0;
+    const points = path.points;
+
+    for (const holder of holders) {
+      const hit = intoHolder(path, rotary, holder, r);
+      if (hit) note(id, holder.kind, hit.depth, hit.at);
+    }
+
+    if (path.type === 'travel') {
+      // Kept in from its edge: the walls it cut are there, and the
+      // heightmaps are read between their cells (one more than cutting
+      // measured).
+      const reach = Math.max(0, r - 2.5 * cell);
+      const shape = tool && r > 0 ? toolProfile(tool) : () => 0;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        const steps = Math.max(
+          1,
+          Math.ceil(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / cell),
+        );
+        let worst: { depth: number; at: CamPoint3 } | null = null;
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          const at = {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            z: a.z + (b.z - a.z) * t,
+          };
+          let depth = depthAt(path, at);
+          if (!path.wrapped && reach > 0) {
+            const up = shape(reach);
+            for (let j = 0; j < RING; j++) {
+              const angle = (2 * Math.PI * j) / RING;
+              depth = Math.max(
+                depth,
+                depthAt(path, {
+                  x: at.x + reach * Math.cos(angle),
+                  y: at.y + reach * Math.sin(angle),
+                  z: at.z + up,
+                }),
+              );
+            }
+          }
+          if (depth > TOLERANCE && (!worst || depth > worst.depth)) {
+            worst = { depth, at };
+          }
+        }
+        if (worst) note(id, 'rapid', worst.depth, worst.at);
+      }
+      continue;
+    }
+
+    // Cutting: the material it takes away, in its own frame.
+    const map = maps.get(frameKey(path));
+    if (!map || !tool || !(r > 0)) continue;
+    const profile = toolProfile(tool);
+    for (let i = 1; i < points.length; i++) {
+      if (path.wrapped) {
+        sweepWrapped(map, points[i - 1], points[i], r, profile, rotary);
+      } else {
+        sweep(map, points[i - 1], points[i], r, profile);
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/**
+ * How far the bit (`r` its radius; up from its tip as it stands in the
+ * path's frame, or pointing at the axis when wrapped) goes into `holder`
+ * along `path`, at worst, and where; null when it stays clear.
+ */
+function intoHolder(
+  path: CamPath,
+  rotary: Rotary,
+  holder: AxisHolder,
+  r: number,
+): { depth: number; at: CamPoint3 } | null {
+  const alongX = rotary.along === 'x';
+  // The axis, in the path's frame: Z from the top as turned is that far
+  // above it (for a turn, drawn on the blank at 0°, its top then).
+  const axisZ = path.wrapped ? 0 : -rotaryTop(rotary, path.rotation ?? 0);
+  const radius = wrapRadius(rotary);
+  let worst: { depth: number; at: CamPoint3 } | null = null;
+  const look = (p: CamPoint3) => {
+    const along = alongX ? p.x : p.y;
+    if (along < holder.from - r || along > holder.to + r) return;
+    let distance: number;
+    if (path.wrapped) {
+      // Over the axis, Z below the wrap circle.
+      distance = radius + p.z;
+    } else {
+      const side = Math.abs((alongX ? p.y : p.x) - rotary.across);
+      // The bit stands up from its tip: nearest the axis level with it, or
+      // at its tip when that's above it.
+      const out = Math.max(0, side - r);
+      distance = p.z <= axisZ ? out : Math.hypot(out, p.z - axisZ);
+    }
+    const depth = holder.radius - distance;
+    if (depth > TOLERANCE && (!worst || depth > worst.depth)) {
+      worst = { depth, at: p };
+    }
+  };
+  const points = path.points;
+  if (points.length === 1) look(points[0]);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / HOLDER_STEP),
+    );
+    for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
+      const t = k / steps;
+      look({
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        z: a.z + (b.z - a.z) * t,
+      });
+    }
+  }
+  return worst;
+}

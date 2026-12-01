@@ -2,6 +2,7 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
 import { axisEndLabel, DEFAULT_STOCK, StockOptions } from '../../../cam/stock';
 import { MaterialGroup, MATERIALS } from '../../../cam/feeds-speeds';
 import { EditorState } from '../editor-state';
+import { numberIn } from '../variables/field';
 
 const MATERIAL_GROUPS: Record<MaterialGroup, string> = {
   softwood: 'softwoods',
@@ -19,6 +20,8 @@ export type ModelType = {
 const d = DEFAULT_STOCK;
 const hideUnlessStock = (field: FormlyFieldConfig) => !field.model?.enabled;
 const onRotary = (field: FormlyFieldConfig) => field.model?.mount === 'rotary';
+const hideUnlessRotary = (field: FormlyFieldConfig) =>
+  hideUnlessStock(field) || !onRotary(field);
 /** A round blank: only on a rotary axis. */
 const isCylinder = (field: FormlyFieldConfig) =>
   onRotary(field) && field.model?.shape === 'cylinder';
@@ -272,6 +275,60 @@ export const field: FormlyFieldConfig = {
           ];
         },
       },
+    },
+    {
+      key: 'chuckDiameter',
+      type: 'number',
+      props: {
+        label: 'chuck diameter',
+        description:
+          'mm: its jaws, or its body if that’s wider; moves are checked against it (blank: not checked)',
+        min: 0,
+      },
+      expressions: { hide: hideUnlessRotary },
+    },
+    {
+      key: 'chuckEnd',
+      type: 'enum',
+      defaultValue: 'start',
+      props: { label: 'chuck at', required: true },
+      expressions: {
+        hide: (field: FormlyFieldConfig) =>
+          hideUnlessRotary(field) ||
+          !((numberIn(field, field.model?.chuckDiameter) ?? 0) > 0),
+        'props.options': (field: FormlyFieldConfig) => {
+          const along = field.model?.rotaryAlong === 'y' ? 'y' : 'x';
+          return (['start', 'end'] as const).map((end) => ({
+            value: end,
+            label: axisEndLabel(along, `axis-${end}`),
+          }));
+        },
+      },
+    },
+    {
+      key: 'chuckGrip',
+      type: 'number',
+      props: {
+        label: 'jaws on the stock',
+        description: 'mm: how far the chuck’s jaws reach along the stock',
+        min: 0,
+      },
+      expressions: {
+        hide: (field: FormlyFieldConfig) =>
+          hideUnlessRotary(field) ||
+          !((numberIn(field, field.model?.chuckDiameter) ?? 0) > 0),
+      },
+    },
+    {
+      key: 'tailstockDiameter',
+      type: 'number',
+      props: {
+        label: 'tailstock diameter',
+        description:
+          'mm: its centre and quill, at the other end (blank: none, or not checked)',
+        min: 0,
+      },
+      expressions: { hide: hideUnlessRotary },
     },
     {
       key: 'material',

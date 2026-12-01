@@ -188,6 +188,7 @@ export class CamService implements ShapeExporter {
                 input.tools,
                 input.stock,
                 input.holderDiameter,
+                input.sides,
               )
               .pipe(
                 recover<ClearanceReport | null>(
@@ -532,6 +533,7 @@ export class CamService implements ShapeExporter {
               input.tools,
               input.stock,
               input.holderDiameter,
+              input.sides,
             )
             .pipe(
               recover<ClearanceReport | null>(

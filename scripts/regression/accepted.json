@@ -387,6 +387,43 @@
     "warnings": "Rest machining has its own steps now, so the step-depth check covers it (master's skipped it): its 2 mm steps are deeper than the 1 mm bit is wide."
   },
   "template-rotary-chess-knight": {
-    "material left": "Each angle now finishes only what faces it (and the floor round the model goes to the angle that looks down on the model's side there), so what the cuts at one angle leave differs by design: the sides are another angle's. The finished knight — what's under every angle's cuts together — is the same: of 57 859 mm³, 5 mm³ more is left (0.17 mm at its thickest, within the 0.2 mm an angle's bit must come to a point for it to be left to that angle) and 0.4 mm³ less."
+    "material left": "Each angle now finishes only what faces it (and the floor round the model goes to the angle that looks down on the model's side there), so what the cuts at one angle leave differs by design: the sides are another angle's. The finished knight — what's under every angle's cuts together — is the same: of 57 859 mm³, 5 mm³ more is left (0.17 mm at its thickest, within the 0.2 mm an angle's bit must come to a point for it to be left to that angle) and 0.4 mm³ less.",
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "image-engrave-clearing-wrapped": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "relief-model-around": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "relief-model-around-spiral": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "rotary-round-cylinder-around": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "rotary-round-square-along": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-barley-twist": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-fluted-column": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-fluted-post": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-leg-mortises": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-octagonal-post": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-square-to-round": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "template-rotary-wrapped-text": {
+    "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
   }
 }

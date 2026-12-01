@@ -1039,11 +1039,7 @@ export class GCodeBuilder {
     function restorePosition() {
       if ((stale.x || stale.y) && x !== null && y !== null) {
         stale.x = stale.y = false;
-        out.move(
-          'G0',
-          { x, y },
-          { x, y, z: z ?? 0, a: a ?? 0, turns },
-        );
+        out.move('G0', { x, y }, { x, y, z: z ?? 0, a: a ?? 0, turns });
       }
     }
 

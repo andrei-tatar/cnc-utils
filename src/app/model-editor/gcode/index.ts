@@ -314,7 +314,8 @@ export const field: FormlyFieldConfig = {
               { value: 'pause', label: 'pause (M0) to change by hand' },
               {
                 value: 'm6',
-                label: 'T<n> M6 (a tool changer, or the controller set up for it)',
+                label:
+                  'T<n> M6 (a tool changer, or the controller set up for it)',
               },
               { value: 'none', label: 'none' },
             ],

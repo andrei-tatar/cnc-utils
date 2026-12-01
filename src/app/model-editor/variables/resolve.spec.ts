@@ -126,9 +126,7 @@ describe('unresolvedNumbers', () => {
       gcode: {},
     };
     const found = unresolvedNumbers(model, ModelFieldConfig);
-    expect(
-      found.map((u) => [u.section, u.item?.['id'], u.expression]),
-    ).toEqual(
+    expect(found.map((u) => [u.section, u.item?.['id'], u.expression])).toEqual(
       jasmine.arrayWithExactContents([
         ['shapes', 's', 'gone'],
         ['tools', 'a', 'bitt'],

@@ -7,6 +7,8 @@ import {
   toolProfile,
 } from './simulate';
 import { CamPath, CamPoint3 } from './types';
+import type { Rotary } from './rotary';
+import { AxisHolder, checkRotaryClearances } from './rotary-clearance';
 
 /** A bit, as far as what it can hit goes. */
 export type ClearanceTool = SimulatedTool & {
@@ -22,11 +24,13 @@ export type ClearanceTool = SimulatedTool & {
  * - `shank`: uncut material within the bit's reach rising above its
  *   flutes (the shank would rub) — `shankChecked` says which operations
  *   were looked at for this, so those that never did are known;
- * - `holder`: the collet nut coming down onto the material.
+ * - `holder`: the collet nut coming down onto the material;
+ * - `chuck`, `tailstock`: the bit into what holds a blank on a rotary axis
+ *   (see `checkRotaryClearances`).
  */
 export type ClearanceProblem = {
   operationId: string;
-  kind: 'rapid' | 'shank' | 'holder';
+  kind: 'rapid' | 'shank' | 'holder' | 'chuck' | 'tailstock';
   /** How far into the material, at worst (mm). */
   depth: number;
   /** Where that is. */
@@ -41,6 +45,13 @@ export type ClearanceReport = {
   shankChecked: string[];
 };
 
+/**
+ * A job cut from more than one side: the stock on a rotary axis (`rotary`
+ * its axis, `holders` the chuck and tailstock) or the board turned over
+ * (`rotary` the line it turns over along, no holders).
+ */
+export type ClearanceSides = { rotary: Rotary; holders: AxisHolder[] };
+
 /** Material this little above the bit doesn't count (mm). */
 const TOLERANCE = 0.1;
 /** The shank and the nut are looked at about this often along a cut (mm). */
@@ -51,8 +62,9 @@ const HOLDER_STEP = 2;
  * `maxCells`), cutting as it goes, and finds what they run into: rapids
  * into uncut material, the shank above the flutes and the collet nut
  * (`holderDiameter` across) on the material. Only for a job cut from above
- * as it lies (none of its paths turned or wrapped): otherwise nothing is
- * checked.
+ * as it lies (none of its paths turned or wrapped); one cut from more
+ * than one side (`sides`) is checked for rapids and what holds the blank
+ * only (`checkRotaryClearances`).
  */
 export function checkClearances(
   paths: CamPath[],
@@ -60,8 +72,23 @@ export function checkClearances(
   stock: SimulatedStock,
   holderDiameter: number,
   maxCells = 250_000,
+  sides: ClearanceSides | null = null,
 ): ClearanceReport {
   const report: ClearanceReport = { problems: [], shankChecked: [] };
+  // Cut from more than one side (or a stock on a rotary axis, turned or
+  // not): rapids and what holds the blank (the shank and nut aren't
+  // looked at).
+  if (sides) {
+    report.problems = checkRotaryClearances(
+      paths,
+      tools,
+      sides.rotary,
+      stock,
+      sides.holders,
+      maxCells,
+    );
+    return report;
+  }
   if (paths.some((p) => p.rotation !== undefined || p.wrapped)) {
     return report;
   }

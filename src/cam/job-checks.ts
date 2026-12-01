@@ -2,7 +2,7 @@ import { distanceToPolygons, hasArcs, polygonPoints } from './arcs';
 import { findCorners } from './corners';
 import { insidePolygons } from './polygon-nesting';
 import { StockOptions } from './stock';
-import { CamPath, CamPoint, CamPolygon, CamShape } from './types';
+import { CamPath, CamPoint, CamPoint3, CamPolygon, CamShape } from './types';
 
 /** Something about the job to look at before cutting. */
 export type JobWarning = {
@@ -49,8 +49,11 @@ export type CheckedOperation = {
   intoSpoilboard?: boolean;
 };
 
-/** A clamp or other zone the bit must keep away from. */
-export type KeepOut = { name: string; polygons: CamPolygon[] };
+/**
+ * A clamp or other zone the bit must keep away from; with a `height` (above
+ * the stock's top), rapid moves must pass over it higher than that.
+ */
+export type KeepOut = { name: string; polygons: CamPolygon[]; height?: number };
 
 export type JobCheckInput = {
   stock: StockOptions;
@@ -84,6 +87,16 @@ export function checkJob(input: JobCheckInput): JobWarning[] {
     const list = byOperation.get(path.sourceOperationId) ?? [];
     list.push(path);
     byOperation.set(path.sourceOperationId, list);
+  }
+  // Rapids, as the machine moves with the board as it lies (not turned:
+  // a clamp is on the table).
+  const travelBy = new Map<string, CamPath[]>();
+  for (const path of input.paths) {
+    if (path.type !== 'travel' || !path.sourceOperationId) continue;
+    if (path.rotation !== undefined || path.wrapped) continue;
+    const list = travelBy.get(path.sourceOperationId) ?? [];
+    list.push(path);
+    travelBy.set(path.sourceOperationId, list);
   }
 
   for (const op of input.operations) {
@@ -169,6 +182,16 @@ export function checkJob(input: JobCheckInput): JobWarning[] {
         paths.some((path) => pathHits(path.points, keepOut.polygons, radius))
       ) {
         add('warning', `comes within reach of the clamp “${keepOut.name}”`);
+      } else if (
+        keepOut.height !== undefined &&
+        (travelBy.get(op.id) ?? []).some((path) =>
+          lowOver(path.points, keepOut, radius),
+        )
+      ) {
+        add(
+          'warning',
+          `a rapid move passes over the clamp “${keepOut.name}” lower than its top (${round(keepOut.height)} mm): raise safe height`,
+        );
       }
     }
   }
@@ -176,6 +199,21 @@ export function checkJob(input: JobCheckInput): JobWarning[] {
   return warnings.sort((a, b) =>
     a.level === b.level ? 0 : a.level === 'warning' ? -1 : 1,
   );
+}
+
+/**
+ * Whether a rapid along `points` comes within `radius` of the clamp while
+ * lower than its top (with a millimetre to spare).
+ */
+function lowOver(points: CamPoint3[], keepOut: KeepOut, radius: number) {
+  const top = (keepOut.height ?? 0) + 1;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1] ?? a;
+    if (Math.min(a.z, b.z) >= top) continue;
+    if (pathHits([a, b], keepOut.polygons, radius)) return true;
+  }
+  return false;
 }
 
 /**

@@ -535,7 +535,9 @@ export class ModelStore {
     this.canSave = true;
     if (saved && untouched) {
       this.replace(saved.model, null);
-      this.saved$.next(saved.project && { project: saved.project, model: null });
+      this.saved$.next(
+        saved.project && { project: saved.project, model: null },
+      );
       if (saved.project) this.ready = this.restoreProject(saved.project);
     } else if (saved) {
       // New work started meanwhile: it stays open, and the work from the

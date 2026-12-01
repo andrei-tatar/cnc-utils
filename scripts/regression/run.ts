@@ -250,6 +250,8 @@ async function runProject(
         clearance.tools,
         clearance.stock,
         clearance.holderDiameter,
+        undefined,
+        clearance.sides,
       ),
     model,
   ).map((w) => `${w.level}: ${w.text}`);

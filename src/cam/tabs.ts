@@ -373,9 +373,7 @@ export function keepTabs(
           const from = at;
           const top = keepOuts.reduce(
             (t, k) =>
-              k.top > z + EPS && k.top > t && within(k, from, i.to)
-                ? k.top
-                : t,
+              k.top > z + EPS && k.top > t && within(k, from, i.to) ? k.top : t,
             -Infinity,
           );
           if (Number.isFinite(top)) {

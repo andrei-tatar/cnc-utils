@@ -157,3 +157,71 @@ describe('pathHits', () => {
     ).toBe(0);
   });
 });
+
+describe('clamp heights', () => {
+  const clamp = {
+    name: 'C1',
+    polygons: [
+      {
+        vertices: [
+          { x: 40, y: 40 },
+          { x: 60, y: 40 },
+          { x: 60, y: 60 },
+          { x: 40, y: 60 },
+        ],
+        close: true,
+      },
+    ],
+  };
+  const run = (travelZ: number, height?: number) =>
+    checkJob({
+      stock: { ...DEFAULT_STOCK, enabled: true, width: 100, height: 100 },
+      operations: [
+        {
+          id: 'op',
+          name: 'Op',
+          type: 'pocket',
+          bitType: 'end-mill',
+          toolDiameter: 6,
+          fluteLength: 20,
+          depthPerStep: 2,
+          engagement: 0.4,
+          roundsCorners: null,
+          shape: [],
+          cornersHandled: true,
+          cutsOut: false,
+          onionSkin: false,
+        },
+      ],
+      paths: [
+        {
+          type: 'carve',
+          sourceShapeId: 's',
+          sourceOperationId: 'op',
+          points: [
+            { x: 5, y: 5, z: -1 },
+            { x: 10, y: 5, z: -1 },
+          ],
+        },
+        {
+          type: 'travel',
+          sourceShapeId: 's',
+          sourceOperationId: 'op',
+          points: [
+            { x: 10, y: 50, z: travelZ },
+            { x: 90, y: 50, z: travelZ },
+          ],
+        },
+      ],
+      keepOuts: [{ ...clamp, ...(height === undefined ? {} : { height }) }],
+    }).filter((w) => w.text.includes('clamp'));
+
+  it('flags a rapid over a clamp lower than its top', () => {
+    expect(run(5, 20).length).toBe(1);
+  });
+
+  it('leaves rapids high enough, or clamps without a height, alone', () => {
+    expect(run(25, 20)).toEqual([]);
+    expect(run(5)).toEqual([]);
+  });
+});

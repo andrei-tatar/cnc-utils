@@ -85,11 +85,7 @@ describe('G-code around stops', () => {
 describe('checkGcode', () => {
   it('refuses a number that could not be worked out', () => {
     expect(() =>
-      new GCodeBuilder()
-        .goToSafeHeight()
-        .travelTo(NaN, 5)
-        .plunge(-1)
-        .build(),
+      new GCodeBuilder().goToSafeHeight().travelTo(NaN, 5).plunge(-1).build(),
     ).toThrowError(UnsafeGcodeError, /line \d+ .*XNaN/);
   });
 

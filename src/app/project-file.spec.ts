@@ -38,8 +38,9 @@ describe('dropped files', () => {
       .goToSafeHeight()
       .build()
       .replace(/\n/g, '\r\n');
-    expect(gcode.split('\n').filter((l) => l.startsWith('; model+')).length)
-      .toBeGreaterThan(0);
+    expect(
+      gcode.split('\n').filter((l) => l.startsWith('; model+')).length,
+    ).toBeGreaterThan(0);
     expect(await modelFromNcText(gcode)).toEqual(model);
   });
 

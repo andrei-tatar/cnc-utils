@@ -43,6 +43,17 @@ export type StockOptions = {
    */
   xyZero: 'design' | BoxAnchor | 'axis-start' | 'axis-end';
   /**
+   * On a rotary axis, what holds the blank, for checking moves against it
+   * (left unset: not checked): the chuck's diameter (its jaws, or its body
+   * if that's wider), which end of the stock along the axis it's at, and
+   * how far its jaws reach onto the stock; the tailstock's diameter (its
+   * centre and quill), at the other end.
+   */
+  chuckDiameter?: number | null;
+  chuckEnd?: 'start' | 'end';
+  chuckGrip?: number | null;
+  tailstockDiameter?: number | null;
+  /**
    * What it is (an id in `MATERIALS`: a wood, plastic or aluminium alloy),
    * for working out feeds and speeds.
    */

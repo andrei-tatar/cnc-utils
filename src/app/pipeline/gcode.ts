@@ -608,7 +608,9 @@ function createOperationEntry(
         tabs.length
           ? race(
               worker.keepTabs(builder, tabs, radius).pipe(
-                tap(() => operationSucceeded(id, String(angleKey(angle)), 'tabs')),
+                tap(() =>
+                  operationSucceeded(id, String(angleKey(angle)), 'tabs'),
+                ),
                 // Cutting through the tabs beats not cutting at all; the
                 // user is told, and the job checks say so.
                 catchError((error) => {

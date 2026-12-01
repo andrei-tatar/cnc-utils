@@ -1,6 +1,11 @@
 import { hasArcs } from '../../cam/arcs';
 import { CheckedOperation, checkJob, JobWarning } from '../../cam/job-checks';
-import type { ClearanceReport, ClearanceTool } from '../../cam/clearance';
+import type {
+  ClearanceReport,
+  ClearanceSides,
+  ClearanceTool,
+} from '../../cam/clearance';
+import { axisHolders } from '../../cam/rotary-clearance';
 import { machineOf } from '../../cam/feeds-speeds';
 import { SimulatedStock } from '../../cam/simulate';
 import { simulationInput } from './simulation';
@@ -15,10 +20,7 @@ import { depthPerStep } from '../model-editor/operations/depth-steps';
 import { shapeLabel } from '../model-editor/shapes/describe';
 import { numberedToolLabel } from '../model-editor/tools';
 import type { Unresolved } from '../model-editor/variables/resolve';
-import {
-  failureList,
-  type OperationFailure,
-} from './failed-operations';
+import { failureList, type OperationFailure } from './failed-operations';
 import { nestPolygons } from '../../cam/polygon-nesting';
 import { rotaryOf } from '../../cam/rotary';
 import {
@@ -142,8 +144,21 @@ export function jobChecks(
             : [];
         });
 
+  // On a rotary axis, moves are checked against the chuck only once its
+  // size is known.
+  const holderNote: JobWarning[] =
+    rotaryOf(stock) && !((stock.chuckDiameter ?? 0) > 0)
+      ? [
+          {
+            level: 'note' as const,
+            text: 'Set the chuck’s size in the stock settings to have moves checked against it',
+          },
+        ]
+      : [];
+
   return [
     ...turnedWrong,
+    ...holderNote,
     ...checkJob({
       stock,
       operations: checked,
@@ -154,6 +169,9 @@ export function jobChecks(
         .map((s) => ({
           name: shapeLabel(s, model.shapes),
           polygons: shapesOf(s.id).flatMap((shape) => shape.polygons),
+          ...(typeof s.clampHeight === 'number' && s.clampHeight > 0
+            ? { height: s.clampHeight }
+            : {}),
         })),
     }),
   ];
@@ -164,21 +182,24 @@ export type ClearanceInput = {
   tools: Record<string, ClearanceTool>;
   stock: SimulatedStock;
   holderDiameter: number;
+  /** Cut from more than one side (see `checkClearances`). */
+  sides: ClearanceSides | null;
 };
 
 /**
  * What checking the moves against the material needs (see
  * `checkClearances`): each operation's bit with its flute length and how
- * far it sticks out, the block of material, and the machine's collet nut.
- * Null on a rotary axis or with the board turned over (cut from more than
- * one side), or with nothing to cut.
+ * far it sticks out, the block of material, and the machine's collet nut;
+ * on a rotary axis or with the board turned over (cut from more than one
+ * side), the axis it turns round and what holds it. Null with nothing to
+ * cut.
  */
 export function clearanceInput(
   paths: CamPath[],
   model: ModelType,
 ): ClearanceInput | null {
   const input = simulationInput(paths, model);
-  if (!input || input.rotary) {
+  if (!input) {
     return null;
   }
   const tools: Record<string, ClearanceTool> = {};
@@ -196,6 +217,12 @@ export function clearanceInput(
     tools,
     stock: input.stock,
     holderDiameter: machineOf(model.gcode).nutDiameter,
+    sides: input.rotary
+      ? {
+          rotary: input.rotary,
+          holders: axisHolders(resolveStock(model.stock)),
+        }
+      : null,
   };
 }
 
@@ -254,6 +281,15 @@ export function withClearances(
           {
             level: 'warning' as const,
             text: `${name(p.operationId)}: a rapid move goes ${mm(p.depth)} into material that isn’t cut yet${times}, ${near(p.at)}`,
+            operationId: p.operationId,
+          },
+        ];
+      case 'chuck':
+      case 'tailstock':
+        return [
+          {
+            level: 'warning' as const,
+            text: `${name(p.operationId)}: the bit comes ${mm(p.depth)} into the ${p.kind}${times}, ${near(p.at)}: keep the cuts and moves clear of it (or check its size in the stock settings)`,
             operationId: p.operationId,
           },
         ];

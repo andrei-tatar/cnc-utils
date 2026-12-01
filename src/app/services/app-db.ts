@@ -23,9 +23,7 @@ let opened: IDBDatabase | null = null;
  * others take a while (a slow disk, another tab upgrading it). A late
  * answer isn't lost: later calls get the database once it's open.
  */
-export function openAppDb(
-  timeout = OPEN_TIMEOUT,
-): Promise<IDBDatabase | null> {
+export function openAppDb(timeout = OPEN_TIMEOUT): Promise<IDBDatabase | null> {
   if (!database) {
     database = new Promise((resolve) => {
       if (typeof indexedDB === 'undefined') {

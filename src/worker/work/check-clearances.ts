@@ -1,6 +1,7 @@
 import {
   checkClearances,
   ClearanceReport,
+  ClearanceSides,
   ClearanceTool,
 } from '../../cam/clearance';
 import { SimulatedStock } from '../../cam/simulate';
@@ -15,6 +16,7 @@ export async function jobClearances(
   tools: Record<string, ClearanceTool>,
   stock: SimulatedStock,
   holderDiameter: number,
+  sides: ClearanceSides | null = null,
 ): Promise<ClearanceReport> {
-  return checkClearances(paths, tools, stock, holderDiameter);
+  return checkClearances(paths, tools, stock, holderDiameter, undefined, sides);
 }

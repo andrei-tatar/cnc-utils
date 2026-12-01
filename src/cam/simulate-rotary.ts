@@ -239,16 +239,17 @@ export function sweepWrapped(
 const HEIGHTMAP_CELLS = 2;
 
 /**
- * The material inside the blank and under every one of `maps` (each angle's
- * `rotaryHeightmap`), sampled on a grid of about `maxCells` × 4 points, its
- * surface built with surface nets.
+ * How far inside the material left a point is (blank coordinates, Z from
+ * its top at 0°; negative outside): the least of how far it is inside the
+ * blank and below each of `all` — each angle's heightmap, or a wrapped
+ * cut's unrolled one. The heightmaps are read as they are when asked, so
+ * they can be cut further in between.
  */
-export function solidUnder(
+export function materialField(
   all: { angle: number; wrapped?: true; map: Heightmap }[],
   rotary: Rotary,
   stock: SimulatedStock,
-  maxCells = 400_000,
-): SimulatedSolid {
+) {
   const frames = all
     .filter((m) => !m.wrapped)
     .map(({ angle, map }) => ({
@@ -261,18 +262,6 @@ export function solidUnder(
   const wrapped = all.filter((m) => m.wrapped);
   const r = wrapRadius(rotary);
   const circumference = 2 * Math.PI * r;
-
-  // The grid, a step past the stock all round so its surface closes.
-  const sx = stock.maxX - stock.minX;
-  const sy = stock.maxY - stock.minY;
-  const sz = stock.top - stock.bottom;
-  const step = gridStep(stock, maxCells);
-  const nx = Math.ceil(sx / step) + 3;
-  const ny = Math.ceil(sy / step) + 3;
-  const nz = Math.ceil(sz / step) + 3;
-  const ox = stock.minX - step;
-  const oy = stock.minY - step;
-  const oz = stock.bottom - step;
 
   const { across, halfThickness } = rotary;
   const alongX = rotary.along === 'x';
@@ -367,6 +356,40 @@ export function solidUnder(
     }
     return f;
   };
+  return { frames, wrapped, r, wrappedHeight, inside };
+}
+
+/**
+ * The material inside the blank and under every one of `maps` (each angle's
+ * `rotaryHeightmap`), sampled on a grid of about `maxCells` × 4 points, its
+ * surface built with surface nets.
+ */
+export function solidUnder(
+  all: { angle: number; wrapped?: true; map: Heightmap }[],
+  rotary: Rotary,
+  stock: SimulatedStock,
+  maxCells = 400_000,
+): SimulatedSolid {
+  const { frames, wrapped, r, wrappedHeight, inside } = materialField(
+    all,
+    rotary,
+    stock,
+  );
+
+  // The grid, a step past the stock all round so its surface closes.
+  const sx = stock.maxX - stock.minX;
+  const sy = stock.maxY - stock.minY;
+  const sz = stock.top - stock.bottom;
+  const step = gridStep(stock, maxCells);
+  const nx = Math.ceil(sx / step) + 3;
+  const ny = Math.ceil(sy / step) + 3;
+  const nz = Math.ceil(sz / step) + 3;
+  const ox = stock.minX - step;
+  const oy = stock.minY - step;
+  const oz = stock.bottom - step;
+
+  const { across, halfThickness } = rotary;
+  const alongX = rotary.along === 'x';
 
   // The field, a line of points along the axis at a time: how far a line is
   // across the axis and up from it is the same all along it, and so is
@@ -527,10 +550,8 @@ function groupByAngle(
   >();
   for (const path of paths) {
     if (path.type !== 'carve') continue;
-    const turned = path.rotation ?? 0;
-    let angle = Math.round((((turned % 360) + 360) % 360) * 1e6) / 1e6;
-    if (angle === 360) angle = 0;
-    const key = `${path.wrapped ? 'wrapped ' : ''}${angle}`;
+    const angle = frameAngle(path);
+    const key = frameKey(path);
     const group = groups.get(key);
     if (group) group.paths.push(path);
     else
@@ -543,12 +564,30 @@ function groupByAngle(
   return groups;
 }
 
+/** The angle a path's frame is turned to (degrees, 0 – 360). */
+function frameAngle(path: CamPath): number {
+  const turned = path.rotation ?? 0;
+  const angle = Math.round((((turned % 360) + 360) % 360) * 1e6) / 1e6;
+  return angle === 360 ? 0 : angle;
+}
+
+/**
+ * Which frame a path is cut in: the angle the stock is turned to, or
+ * wrapped from (see `rotaryCuts`).
+ */
+export function frameKey(path: CamPath): string {
+  return `${path.wrapped ? 'wrapped ' : ''}${frameAngle(path)}`;
+}
+
 /**
  * The surface of a round stock unrolled, as a block: along the axis as it
  * is, across it all the way round (half a turn either side of the axis
  * line, and a little over), down to the axis.
  */
-function unrolledBlock(rotary: Rotary, stock: SimulatedStock): SimulatedStock {
+export function unrolledBlock(
+  rotary: Rotary,
+  stock: SimulatedStock,
+): SimulatedStock {
   const alongX = rotary.along === 'x';
   // Once round and a little over: further turns cut the same places
   // (see `sweepWrapped`).

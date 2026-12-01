@@ -104,6 +104,11 @@ type CommonShape = {
    * cuts that come within reach of it are flagged.
    */
   clamp?: boolean;
+  /**
+   * How high a clamp stands above the stock's top (mm): rapid moves lower
+   * than that over it are flagged too. Unset: only cuts are checked.
+   */
+  clampHeight?: number | null;
 } & TransformsModelType;
 
 type ShapeType =
@@ -243,6 +248,19 @@ export const field: FormlyFieldConfig = {
         defaultValue: false,
         props: {
           label: 'clamp / keep-out zone: flag cuts that come within reach',
+        },
+      },
+      {
+        key: 'clampHeight',
+        type: 'number',
+        props: {
+          label: 'clamp height',
+          description:
+            'mm above the stock’s top: rapid moves lower than that over it are flagged too (blank: only cuts)',
+          min: 0,
+        },
+        expressions: {
+          hide: (field: FormlyFieldConfig) => !field.model?.clamp,
         },
       },
       transformsField,
