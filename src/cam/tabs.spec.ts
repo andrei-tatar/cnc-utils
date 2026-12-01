@@ -238,6 +238,24 @@ describe('keepTabs', () => {
     ]);
   });
 
+  it('lifts a move across below safe height over a tab in the way', () => {
+    const builder = new GCodeBuilder()
+      .goToSafeHeight()
+      .travelTo(0, -3)
+      .plunge(-10)
+      .carveTo(40, -3)
+      .rapidZ(-9)
+      .travelTo(70, -3)
+      .plunge(-10)
+      .carveTo(100, -3);
+    const kept = moves(keepTabs(builder, [tab], 3));
+    const travel = kept.findIndex(
+      (i) => i.type === 'travel' && (i as any).to.x === 70,
+    );
+    expect(kept[travel - 1]).toEqual({ type: 'rapid-z', z: -7 });
+    expect(kept[travel + 1]).toEqual({ type: 'plunge', depth: -10 });
+  });
+
   it('leaves moves clear of the tabs, or above them, as they are', () => {
     const builder = new GCodeBuilder()
       .goToSafeHeight()

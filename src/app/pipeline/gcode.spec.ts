@@ -20,7 +20,7 @@ function operation(id: string, toolNumber: number): GCodeBuilder {
 function program(operationComments = true): Program {
   return {
     builders: [operation('a', 1), new GCodeBuilder(), operation('b', 2)],
-    options: { ...DEFAULT_GCODE_OPTIONS, operationComments },
+    options: { ...DEFAULT_GCODE_OPTIONS, operationComments, toolChange: 'm6' },
   };
 }
 

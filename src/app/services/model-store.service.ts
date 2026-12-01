@@ -14,6 +14,7 @@ import {
   Observable,
   race,
   shareReplay,
+  skip,
   Subject,
   switchMap,
   timer,
@@ -36,10 +37,21 @@ import { CloudProjects } from '../projects/cloud-projects.service';
 import { deepEqual, generateId } from '../../util';
 import { resolveStock } from '../../cam/stock';
 import { resolveGcodeOptions } from '../../cam/gcode-options';
-import { loadModel, loadProjectRef, saveModel } from './model-persistence';
+import {
+  loadedState,
+  loadModel,
+  loadProjectRef,
+  readSavedLate,
+  saveModel,
+} from './model-persistence';
 import { reportError } from '../pipeline/errors';
+import { showNotice } from '../notices';
 /** Saving waits for a pause in editing (and happens when leaving). */
 const SAVE_DELAY = 500;
+/** The channel tabs tell each other on when they keep the work. */
+const WORK_CHANNEL = 'cnc-utils-work';
+/** Following another tab's work waits for a pause in its saving. */
+const FOLLOW_DELAY = 1000;
 /**
  * How long starting waits to hear from Firebase about the project the work
  * belongs to (it's linked whenever that comes, also later).
@@ -115,10 +127,30 @@ export class ModelStore {
 
   private open$ = new Subject<void>();
 
+  /**
+   * Whether the work changed since it was loaded or last kept: a tab that
+   * only sat open has nothing to save, and saving anyway (when it's hidden
+   * or closed) would put its old copy over what another tab saved since.
+   */
+  private changed = false;
+  /**
+   * Whether this tab may keep the work: not while the copy saved before
+   * hasn't been read (it would be lost), nor when it's of a newer version
+   * of the app than this tab's (see `loadedState`).
+   */
+  private canSave = loadedState() === 'ok';
+  /** Tells the other tabs when this one keeps the work (see `persist`). */
+  private readonly tabs =
+    typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel(WORK_CHANNEL);
+
   constructor() {
+    // The first is the work as loaded, not a change.
+    this.changes$.pipe(skip(1)).subscribe(() => (this.changed = true));
     this.changes$
       .pipe(debounceTime(SAVE_DELAY))
-      .subscribe((model) => this.persist(model));
+      .subscribe(() => this.persistChanges());
     // Don't lose an edit still waiting to be saved: when the page is hidden
     // (it may be frozen or discarded without closing) or leaves.
     merge(
@@ -126,7 +158,20 @@ export class ModelStore {
       fromEvent(document, 'visibilitychange').pipe(
         filter(() => document.visibilityState === 'hidden'),
       ),
-    ).subscribe(() => this.persist());
+    ).subscribe(() => this.persistChanges());
+    // Another tab kept its work: unchanged here, follow it, so this tab
+    // doesn't later save an old copy over it.
+    this.tabs?.addEventListener('message', () => {
+      this.otherTabSaved = true;
+      if (document.visibilityState === 'visible') this.followOtherTab$.next();
+    });
+    merge(
+      this.followOtherTab$.pipe(debounceTime(FOLLOW_DELAY)),
+      fromEvent(document, 'visibilitychange').pipe(
+        filter(() => document.visibilityState === 'visible'),
+      ),
+    ).subscribe(() => this.followOtherTab());
+    if (loadedState() === 'unread') this.readLate();
 
     // A new request cancels one still waiting for its file. A file that
     // can't be read is reported; the next request tries again.
@@ -154,7 +199,7 @@ export class ModelStore {
    * Settles once the work is linked again to the saved project it belonged
    * to (on start): until then, whether it has unsaved changes isn't known.
    */
-  readonly ready: Promise<void>;
+  ready: Promise<void>;
 
   get value(): ModelType {
     return this.model$.value;
@@ -253,6 +298,9 @@ export class ModelStore {
       this.saved$.next({ project, model });
       this.persist();
     });
+    // Saved by name: ask the browser not to clear the site's storage when
+    // it runs short of space or isn't visited for a while (Safari: 7 days).
+    navigator.storage?.persist?.().catch(() => {});
     await this.refreshProjects();
   }
 
@@ -431,9 +479,107 @@ export class ModelStore {
     this.replaced$.next();
   }
 
-  /** Keeps the work (and the project it belongs to) for the next visit. */
+  /**
+   * Keeps the work (and the project it belongs to) for the next visit,
+   * and tells the other tabs.
+   */
   private persist(model = this.value) {
-    saveModel(model, this.project);
+    if (!this.canSave) return;
+    this.changed = false;
+    this.otherTabSaved = false;
+    saveModel(model, this.project).then(() =>
+      this.tabs?.postMessage({ saved: Date.now() }),
+    );
+  }
+
+  /** Keeps the work if it changed (see `changed`). */
+  private persistChanges() {
+    if (!this.changed) return;
+    // Only what the editor fills in, after taking another tab's work: that
+    // tab has it already (saving it would wake that tab in turn).
+    const followed = this.followed;
+    this.followed = null;
+    if (
+      followed &&
+      sameWork(work(followed), work(this.value), ModelFieldConfig)
+    ) {
+      this.changed = false;
+      return;
+    }
+    if (this.otherTabSaved && !this.toldOfOtherTab) {
+      // Changed here and there: the tab that saves last is what's kept.
+      this.toldOfOtherTab = true;
+      showNotice(
+        'work-in-two-tabs',
+        'This work is also being changed in another tab: what the tab that saves last has is kept.',
+      );
+    }
+    this.persist();
+  }
+
+  /** Another tab saved its work since this one last took or kept it. */
+  private otherTabSaved = false;
+  private toldOfOtherTab = false;
+  private readonly followOtherTab$ = new Subject<void>();
+  /** The work as taken from another tab, until next kept. */
+  private followed: ModelType | null = null;
+
+  /**
+   * The copy saved before couldn't be read on start (IndexedDB too slow):
+   * once it can, opens it in place of the empty work — unless that has
+   * been worked on meanwhile — and from then on saves as usual.
+   */
+  private async readLate() {
+    const saved = await readSavedLate();
+    const untouched = !this.changed;
+    this.canSave = true;
+    if (saved && untouched) {
+      this.replace(saved.model, null);
+      this.saved$.next(saved.project && { project: saved.project, model: null });
+      if (saved.project) this.ready = this.restoreProject(saved.project);
+    } else if (saved) {
+      // New work started meanwhile: it stays open, and the work from the
+      // last visit is kept as a saved project rather than saved over.
+      const name = `Recovered ${new Date().toLocaleString()}`;
+      try {
+        await putProject(
+          { id: await generateId(), name, savedAt: Date.now() },
+          saved.model,
+        );
+        await this.refreshProjects();
+        showNotice(
+          'recovered-work',
+          `Your work from the last visit was read late: it's in the Projects menu as “${name}”.`,
+        );
+      } catch (error) {
+        reportError('keeping the work from your last visit', error);
+      }
+      this.persist();
+    } else if (this.changed) {
+      this.persist();
+    }
+  }
+
+  /**
+   * Another tab saved its work: when nothing changed here, takes it (the
+   * same project, as it is there now), so both tabs show the same.
+   */
+  private async followOtherTab() {
+    if (!this.otherTabSaved || this.changed || !this.canSave) return;
+    this.otherTabSaved = false;
+    const saved = await readSavedLate();
+    if (
+      !saved ||
+      this.changed ||
+      sameWork(work(saved.model), work(this.value), ModelFieldConfig)
+    ) {
+      return;
+    }
+    this.saved$.next(saved.project && { project: saved.project, model: null });
+    this.model$.next(saved.model);
+    this.changed = false;
+    this.followed = snapshot(saved.model);
+    if (saved.project) this.ready = this.restoreProject(saved.project);
   }
 
   /** On start, links the work again to the saved project it belonged to. */

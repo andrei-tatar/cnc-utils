@@ -299,7 +299,8 @@ export const field: FormlyFieldConfig = {
           type: 'boolean',
           defaultValue: d.header,
           props: {
-            label: 'start with G90 G21 G17 (absolute, mm, XY plane)',
+            label:
+              'start with G90 G21 G17 G94 G40 G49 G80 (absolute, mm, XY plane, feed per minute, no offsets or cycles)',
           },
         },
         {
@@ -310,8 +311,11 @@ export const field: FormlyFieldConfig = {
             label: 'tool changes',
             required: true,
             options: [
-              { value: 'm6', label: 'T<n> M6' },
               { value: 'pause', label: 'pause (M0) to change by hand' },
+              {
+                value: 'm6',
+                label: 'T<n> M6 (a tool changer, or the controller set up for it)',
+              },
               { value: 'none', label: 'none' },
             ],
           },

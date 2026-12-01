@@ -18,7 +18,6 @@ import {
   shareReplay,
   startWith,
   Subject,
-  withLatestFrom,
 } from 'rxjs';
 import { CamPath, CamShape, Highlight } from '../../cam/types';
 import {
@@ -69,14 +68,20 @@ import { rotarySimulator } from '../pipeline/rotary-simulation';
 import worker from '../../worker';
 import {
   clearanceInput,
+  failureWarnings,
   jobChecks,
+  unresolvedWarnings,
   withClearances,
 } from '../pipeline/job-checks';
 import type { ClearanceReport } from '../../cam/clearance';
 import { numberedToolLabel } from '../model-editor/tools';
 import { getModelMetadata } from '../store';
 import { ModelFieldConfig, ModelType } from '../model-editor/model';
-import { resolveModel } from '../model-editor/variables/resolve';
+import {
+  resolveModel,
+  unresolvedNumbers,
+} from '../model-editor/variables/resolve';
+import { failedOperations$ } from '../pipeline/failed-operations';
 import { ShapeEditing, shapeEditing } from '../model-editor/shape-editing';
 import { ShapeExporter } from '../model-editor/shapes/shape-export';
 import { collapsedSections$ } from '../model-editor/components/collapsed-sections';
@@ -198,19 +203,22 @@ export class CamService implements ShapeExporter {
 
   /** What to look at before cutting (see `checkJob`), warnings first. */
   readonly warnings$: Observable<JobWarning[]> = combineLatest([
-    combineLatest([this.model$, this.paths$, this.shapes$]).pipe(
+    combineLatest([this.resolved$, this.paths$, this.shapes$]).pipe(
       // Shapes and paths settle one after the other: check once they have.
       debounceTime(150),
-      map(([model, paths, shapes]) => ({
+      map(([{ raw, model }, paths, shapes]) => ({
+        raw,
         model,
         warnings: jobChecks(model, paths, shapes),
       })),
     ),
     this.clearances$,
+    failedOperations$,
   ]).pipe(
-    map(([{ model, warnings }, clearances]) =>
-      withClearances(warnings, clearances, model),
-    ),
+    map(([{ raw, model, warnings }, clearances, failures]) => [
+      ...this.inputWarnings(raw, model, failures),
+      ...withClearances(warnings, clearances, model),
+    ]),
     distinctJson(),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -420,12 +428,18 @@ export class CamService implements ShapeExporter {
   constructor() {
     this.download$
       .pipe(
-        withLatestFrom(this.program$),
-        // The project as it is now, not as it was when last routed.
-        concatMap(async ([how, program]) => ({
-          how,
-          files: await this.gcodeFiles(program, how, true),
-        })),
+        // Once what was just changed is routed (the project embedded as it
+        // is now); a file that can't be written is reported, and the next
+        // download tries again.
+        concatMap(async (how) => {
+          try {
+            return { how, files: await this.gcode(how, true) };
+          } catch (error) {
+            reportError('writing the G-code', error);
+            return null;
+          }
+        }),
+        filter((download) => download !== null),
       )
       .subscribe(({ how, files }) => {
         // Named after the saved project the work belongs to, if any.
@@ -528,7 +542,33 @@ export class CamService implements ShapeExporter {
           { defaultValue: null },
         )
       : null;
-    return withClearances(jobChecks(model, paths, shapes), clearances, model);
+    const raw = this.store.value;
+    return [
+      ...this.inputWarnings(
+        raw,
+        model,
+        await firstValueFrom(failedOperations$),
+      ),
+      ...withClearances(jobChecks(model, paths, shapes), clearances, model),
+    ];
+  }
+
+  /**
+   * What's wrong with the job's inputs rather than its cuts: numbers that
+   * can't be worked out, operations that couldn't be routed.
+   */
+  private inputWarnings(
+    raw: ModelType,
+    model: ModelType,
+    failures: Parameters<typeof failureWarnings>[0],
+  ): JobWarning[] {
+    return [
+      ...failureWarnings(failures, model),
+      ...unresolvedWarnings(
+        unresolvedNumbers(raw as any, ModelFieldConfig),
+        model,
+      ),
+    ];
   }
 
   /** A shape's outlines (after its transforms), once they're made. */

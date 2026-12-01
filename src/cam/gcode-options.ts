@@ -43,7 +43,10 @@ export type GcodeOptions = {
   carveFeedRate: number;
   /** Default plunge feed rate (mm/min), for tools without their own. */
   plungeFeedRate: number;
-  /** Start with G90 G21 G17 (absolute, millimetres, XY plane). */
+  /**
+   * Start with G90 G21 G17 G94 G40 G49 G80 (absolute, millimetres, XY plane,
+   * feed per minute, no cutter or tool length offset, no canned cycle).
+   */
   header: boolean;
   /**
    * How to change tools between operations:
@@ -125,7 +128,9 @@ export const DEFAULT_GCODE_OPTIONS: GcodeOptions = {
   carveFeedRate: 1200,
   plungeFeedRate: 300,
   header: true,
-  toolChange: 'm6',
+  // Most hobby machines have no tool changer, and a controller without one
+  // (FluidNC, grbl) takes M6 without stopping: pause for it.
+  toolChange: 'pause',
   skipSingleToolChange: false,
   spindle: true,
   spindleSpeed: 12000,

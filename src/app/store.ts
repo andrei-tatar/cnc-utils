@@ -2,6 +2,7 @@ import { ModelType } from './model-editor/model';
 import { storedModel } from './model-editor/migrations';
 
 const MODEL_PREFIX = '; model=';
+const MODEL_MORE = '; model+';
 
 export async function getModelMetadata(model: ModelType) {
   const json = JSON.stringify(storedModel(model));
@@ -60,8 +61,13 @@ export async function loadModelFromMetadata(
 export async function loadModelFromGcode(
   content: string,
 ): Promise<unknown | null> {
-  const line = content.split('\n').find((l) => l.startsWith(MODEL_PREFIX));
-  return line
-    ? loadModelFromMetadata(line.substring(MODEL_PREFIX.length).trim())
-    : null;
+  const lines = content.split('\n');
+  const start = lines.findIndex((l) => l.startsWith(MODEL_PREFIX));
+  if (start < 0) return null;
+  // Written in short lines (`; model=` then `; model+`), or (before) one.
+  let metadata = lines[start].substring(MODEL_PREFIX.length).trim();
+  for (let k = start + 1; lines[k]?.startsWith(MODEL_MORE); k++) {
+    metadata += lines[k].substring(MODEL_MORE.length).trim();
+  }
+  return loadModelFromMetadata(metadata);
 }

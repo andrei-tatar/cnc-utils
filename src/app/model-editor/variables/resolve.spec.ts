@@ -1,6 +1,6 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ModelFieldConfig } from '../model';
-import { resolveModel } from './resolve';
+import { resolveModel, unresolvedNumbers } from './resolve';
 
 describe('resolveModel', () => {
   const fields: FormlyFieldConfig[] = [
@@ -102,5 +102,38 @@ describe('resolveModel', () => {
     expect(resolved.stock.width).toBe(600);
     expect(resolved.operations[0].depth).toBe(2);
     expect(resolved.operations[0].steps).toBe(2);
+  });
+});
+
+describe('unresolvedNumbers', () => {
+  it('finds the expressions that can’t be worked out, by the item they’re in', () => {
+    const model: any = {
+      variables: [{ id: 'v', name: 'bit', value: 6 }],
+      shapes: [
+        {
+          id: 's',
+          type: 'circle',
+          diameter: 'bit * 2',
+          transforms: [{ id: 't', type: 'translate', translateX: 'gone' }],
+        },
+      ],
+      tools: [
+        { id: 'a', diameter: 'bitt' },
+        { id: 'b', diameter: 'bit' },
+      ],
+      operations: [],
+      stock: { thickness: 'thick +' },
+      gcode: {},
+    };
+    const found = unresolvedNumbers(model, ModelFieldConfig);
+    expect(
+      found.map((u) => [u.section, u.item?.['id'], u.expression]),
+    ).toEqual(
+      jasmine.arrayWithExactContents([
+        ['shapes', 's', 'gone'],
+        ['tools', 'a', 'bitt'],
+        ['stock', undefined, 'thick +'],
+      ]),
+    );
   });
 });

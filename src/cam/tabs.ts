@@ -13,6 +13,8 @@ import {
 } from './arcs';
 import { CamPoint, CamShape, CamTab } from './types';
 
+/** How far above a tab a rapid crossing it goes. */
+const TRAVEL_CLEARANCE = 1;
 const EPS = 1e-6;
 /** Arcs near a tab are cut as lines this close to them (mm). */
 const ARC_STEP = 0.005;
@@ -364,10 +366,27 @@ export function keepTabs(
         want = z = Infinity;
         break;
 
-      case 'travel':
+      case 'travel': {
+        // Moving across below safe height (staying down between cuts):
+        // over any tab in the way, with room to spare.
+        if (at && Number.isFinite(z)) {
+          const from = at;
+          const top = keepOuts.reduce(
+            (t, k) =>
+              k.top > z + EPS && k.top > t && within(k, from, i.to)
+                ? k.top
+                : t,
+            -Infinity,
+          );
+          if (Number.isFinite(top)) {
+            z = top + TRAVEL_CLEARANCE;
+            out.push({ type: 'rapid-z', z });
+          }
+        }
         out.push(i);
         at = i.to;
         break;
+      }
 
       case 'plunge': {
         want = i.depth;

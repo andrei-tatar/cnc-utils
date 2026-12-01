@@ -83,7 +83,14 @@ export class NewerProjectError extends Error {
 
 /** `model` as it's stored: with the version of its format. */
 export function storedModel(model: ModelType): ModelType & { version: number } {
-  return { ...model, version: MODEL_VERSION };
+  // A project of a newer version opened as it is (in a tab not yet
+  // updated) keeps its own: stamped older, it would be migrated again.
+  const own = (model as { version?: unknown }).version;
+  return {
+    ...model,
+    version:
+      typeof own === 'number' && own > MODEL_VERSION ? own : MODEL_VERSION,
+  };
 }
 
 /**

@@ -363,6 +363,7 @@ export class GCodeBuilder {
       },
       o.arcs,
     );
+    checkGcode(gcode);
     return gcode.join('\n');
   }
 
@@ -924,7 +925,9 @@ export class GCodeBuilder {
       runningSpeed: number | null = null;
 
     if (o.header) {
-      gcode.push('G90 G21 G17 ; absolute, millimetres, XY plane');
+      gcode.push(
+        'G90 G21 G17 G94 G40 G49 G80 ; absolute, millimetres, XY plane, feed per minute, no offsets or cycles',
+      );
     }
 
     // Started lazily before the first cut, and again after a tool change.
@@ -1015,6 +1018,35 @@ export class GCodeBuilder {
       move('G0', { a: target });
     };
 
+    /**
+     * Axes whose position the controller may no longer be at: after a stop
+     * (M0 / M6) the operator may have jogged the machine and set Z zero
+     * again, so they're written again even where unchanged.
+     */
+    const stale = { x: false, y: false, z: false };
+    /**
+     * After a stop: back to safe height (in the frame as zeroed now) before
+     * going anywhere, and X / Y written again by the next move.
+     */
+    function afterStop() {
+      stale.x = stale.y = stale.z = true;
+      move('G0', { z: safeZ() });
+    }
+    /**
+     * Before a cut: back over where the tool is supposed to be, should the
+     * next move not say (it only writes what changes).
+     */
+    function restorePosition() {
+      if ((stale.x || stale.y) && x !== null && y !== null) {
+        stale.x = stale.y = false;
+        out.move(
+          'G0',
+          { x, y },
+          { x, y, z: z ?? 0, a: a ?? 0, turns },
+        );
+      }
+    }
+
     let cycleActive = false;
     for (const instruction of this._instructions) {
       // Canned cycles stay modal until cancelled.
@@ -1096,7 +1128,13 @@ export class GCodeBuilder {
           break;
 
         case 'model':
-          gcode.push(`; model=${instruction.model}`);
+          // In short lines: a controller reads a line into a buffer of a
+          // few hundred characters (FluidNC: 255) and may refuse a longer
+          // one, comment or not. The first says `model=`, the rest `model+`.
+          for (let k = 0; k < instruction.model.length; k += MODEL_CHUNK) {
+            const part = instruction.model.slice(k, k + MODEL_CHUNK);
+            gcode.push(`; model${k ? '+' : '='}${part}`);
+          }
           break;
 
         case 'comment':
@@ -1118,7 +1156,13 @@ export class GCodeBuilder {
           break;
 
         case 'pause':
-          gcode.push('M00');
+          // Clear of the work and the spindle stopped: the operator may
+          // reach in (chips, clamps) before resuming.
+          leaveInverseTime();
+          move('G0', { z: safeZ() });
+          stopSpindle();
+          gcode.push('M0');
+          afterStop();
           break;
 
         case 'side':
@@ -1135,6 +1179,7 @@ export class GCodeBuilder {
             gcode.push('; set Z zero on its top again, then resume');
             gcode.push('M0');
             out.side?.(back, instruction.along);
+            afterStop();
           }
           break;
 
@@ -1162,9 +1207,10 @@ export class GCodeBuilder {
               gcode.push(`; tool change: ${name}`);
               gcode.push(`T${instruction.toolNumber} M6`);
             } else {
-              gcode.push(`; insert ${name}, then resume`);
+              gcode.push(`; insert ${name}, set Z zero for it, then resume`);
               gcode.push('M0');
             }
+            afterStop();
           }
           currentTool = instruction.toolNumber;
 
@@ -1219,7 +1265,7 @@ export class GCodeBuilder {
         if (code === 'G82') words.push(`P${round(cycle.dwell)}`);
         if (plungeFeedRate !== feedRate) {
           feedRate = plungeFeedRate;
-          words.push(`F${plungeFeedRate}`);
+          words.push(`F${feedWord(plungeFeedRate)}`);
         }
         x = round(cycle.x + off.x);
         y = round(cycle.y + off.y);
@@ -1359,6 +1405,7 @@ export class GCodeBuilder {
       center: CamPoint,
       feed: number,
     ) {
+      restorePosition();
       const sx = x!;
       const sy = y!;
       const ex = round(to.x + off.x);
@@ -1407,6 +1454,8 @@ export class GCodeBuilder {
     ) {
       // Held-back cuts come first (nothing to do while writing them).
       flushCuts();
+      // Cutting from where the controller is told it is.
+      if (code === 'G1') restorePosition();
       const changed: MoveChange = {};
       const shift = raw ? { x: 0, y: 0, z: 0 } : off;
       const from = { x, y, z, a };
@@ -1441,22 +1490,25 @@ export class GCodeBuilder {
 
       if (typeof to.x === 'number') {
         const newX = round(to.x + shift.x);
-        if (newX !== x) {
+        if (newX !== x || stale.x) {
           x = changed.x = newX;
+          stale.x = false;
         }
       }
 
       if (typeof to.y === 'number') {
         const newY = round(to.y + shift.y);
-        if (newY !== y) {
+        if (newY !== y || stale.y) {
           y = changed.y = newY;
+          stale.y = false;
         }
       }
 
       if (typeof to.z === 'number') {
         const newZ = round(to.z + shift.z);
-        if (newZ !== z) {
+        if (newZ !== z || stale.z) {
           z = changed.z = newZ;
+          stale.z = false;
         }
       }
 
@@ -1630,6 +1682,9 @@ type GcodeSink = {
   ): void;
 };
 
+/** How much of the embedded project goes on each line of G-code. */
+const MODEL_CHUNK = 200;
+
 /** A move as a line of G-code: the words for what it changes. */
 function moveText(
   o: ReturnType<typeof resolveGcodeOptions>,
@@ -1646,8 +1701,42 @@ function moveText(
   }
   if (changed.i !== undefined) coords.push(`I${changed.i}`);
   if (changed.j !== undefined) coords.push(`J${changed.j}`);
-  if (changed.feed !== undefined) coords.push(`F${changed.feed}`);
+  if (changed.feed !== undefined) coords.push(`F${feedWord(changed.feed)}`);
   return `${code} ${coords.join(' ')}`;
+}
+
+/** A feed as written: to 3 decimals (inverse-time feeds can be small). */
+function feedWord(feed: number): number {
+  return Math.round(feed * 1000) / 1000;
+}
+
+/** G-code that would be unsafe to run, refused rather than written. */
+export class UnsafeGcodeError extends Error {
+  override name = 'UnsafeGcodeError';
+}
+
+/**
+ * Refuses G-code with a number that couldn't be worked out (NaN, Infinity:
+ * a controller reads them as an error, or worse as 0), or the spindle
+ * started at no speed (the bit would plunge without turning).
+ */
+export function checkGcode(lines: readonly string[]) {
+  lines.forEach((line, k) => {
+    const code = line.split(';')[0];
+    if (/NaN|Infinity/.test(code)) {
+      throw new UnsafeGcodeError(
+        `line ${k + 1} has a number that couldn't be worked out: ${code.trim()}`,
+      );
+    }
+    if (/\bM0?[34]\b/.test(code)) {
+      const speed = /\bS(-?[\d.]+)/.exec(code);
+      if (speed && !(Number(speed[1]) > 0)) {
+        throw new UnsafeGcodeError(
+          `line ${k + 1} starts the spindle at ${speed[1]} rpm: set a spindle speed above 0`,
+        );
+      }
+    }
+  });
 }
 
 export type PathInstruction =

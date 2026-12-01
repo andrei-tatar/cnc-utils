@@ -1056,7 +1056,7 @@ export class WebMcp {
         name: 'load_gcode_project',
         title: 'Load a project from G-code',
         description:
-          'Replaces the work with the project embedded in a .nc file this app wrote (its "; model=" line). When there are unsaved changes, the user is asked first.',
+          'Replaces the work with the project embedded in a .nc file this app wrote (its "; model=" lines). When there are unsaved changes, the user is asked first.',
         inputSchema: {
           type: 'object',
           properties: { gcode: { type: 'string' } },

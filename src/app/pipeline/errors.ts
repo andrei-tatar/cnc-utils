@@ -47,7 +47,8 @@ export function recover<T>(
   });
 }
 
-function errorMessage(error: unknown): string {
+/** What went wrong, in a few words, from an error of any kind. */
+export function errorMessage(error: unknown): string {
   if (error instanceof Error) {
     // What a WebAssembly trap says: a panic in the geometry kernel.
     if (error.message === 'unreachable') {

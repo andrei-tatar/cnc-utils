@@ -1,4 +1,5 @@
 import {
+  catchError,
   defaultIfEmpty,
   forkJoin,
   map,
@@ -7,6 +8,7 @@ import {
   race,
   shareReplay,
   switchMap,
+  tap,
 } from 'rxjs';
 import { GCodeBuilder } from '../../cam/gcode-builder';
 import { GeometrySettings } from '../../cam/geometry';
@@ -28,7 +30,8 @@ import { pointLength } from '../model-editor/operations/operation-drill';
 import { depthPerStep } from '../model-editor/operations/depth-steps';
 import { operationLabel } from '../model-editor/operations';
 import { stepoverDiameter } from '../model-editor/tools';
-import { recover } from './errors';
+import { errorMessage, reportError } from './errors';
+import { operationFailed, operationSucceeded } from './failed-operations';
 import { DowelHoles } from './flip';
 import { Rotary } from '../../cam/rotary';
 import type { ReliefOptions } from '../../worker/work/route-relief';
@@ -88,21 +91,39 @@ export function routeOperation(
   operationId: string,
   inputs: RoutingInputs,
   working$: Observable<never>,
+  at = '',
 ): Observable<GCodeBuilder> {
   const routed$ = route(inputs);
   if (!routed$) {
+    operationSucceeded(operationId, at, 'routing');
     return of(new GCodeBuilder());
   }
   const operationGcode = new GCodeBuilder().sourceOperationId(operationId);
+  const context = `routing ${operationLabel(inputs.op.type)}`;
   return race(
     routed$.pipe(
       map((r) => operationGcode.concat(GCodeBuilder.clone(r))),
-      // Nothing cut, rather than no G-code at all.
-      recover(`routing ${operationLabel(inputs.op.type)}`, () =>
-        GCodeBuilder.clone(operationGcode),
-      ),
+      tap(() => operationSucceeded(operationId, at, 'routing')),
+      // Nothing cut, rather than no G-code at all; the job checks say so.
+      catchError((error) => {
+        operationFailed(operationId, at, {
+          kind: 'routing',
+          message: errorMessage(error),
+        });
+        reportError(context, error);
+        return of(GCodeBuilder.clone(operationGcode));
+      }),
     ),
     working$,
+  );
+}
+
+/** Whether the tool's diameter is one a cut can be worked out with. */
+function validDiameter(tool: { diameter?: unknown }): boolean {
+  return (
+    typeof tool.diameter === 'number' &&
+    Number.isFinite(tool.diameter) &&
+    tool.diameter > 0
   );
 }
 
@@ -342,6 +363,7 @@ function route({
   if (op.type === 'rotary-round') {
     if (
       !tool ||
+      !validDiameter(tool) ||
       !turned?.ends ||
       tool.bitType === 'v-bit' ||
       tool.bitType === 'drill'
@@ -366,7 +388,10 @@ function route({
   }
   // No (or a deleted) tool or shape: nothing to cut. Routing functions
   // expect at least one shape (a shape of only tabs has nothing to cut).
-  if (!tool || !shape.some((s) => s.polygons.length)) {
+  // A diameter that can't be worked out (null) would route as a point: an
+  // outside profile on the line, a pocket past its walls. The job checks
+  // say why nothing is cut.
+  if (!tool || !validDiameter(tool) || !shape.some((s) => s.polygons.length)) {
     return null;
   }
   const { bitType, diameter, vAngle, tipDiameter } = tool;

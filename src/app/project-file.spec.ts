@@ -1,6 +1,7 @@
 import { droppedFileKind, isSvg, modelFromNcText } from './project-file';
 import { getModelMetadata } from './store';
 import { emptyModel } from './model-editor/model';
+import { GCodeBuilder } from '../cam/gcode-builder';
 
 describe('dropped files', () => {
   it('tells SVGs and G-code files apart by name', () => {
@@ -26,6 +27,19 @@ describe('dropped files', () => {
   it('reads the project embedded in G-code', async () => {
     const model = emptyModel();
     const gcode = `G21\n; model=${await getModelMetadata(model)}\nM2\n`;
+    expect(await modelFromNcText(gcode)).toEqual(model);
+  });
+
+  it('reads the project written over several lines', async () => {
+    const model = { ...emptyModel(), shapes: [] };
+    (model as any).note = 'x'.repeat(2000);
+    const gcode = new GCodeBuilder()
+      .addModelMetadata(await getModelMetadata(model))
+      .goToSafeHeight()
+      .build()
+      .replace(/\n/g, '\r\n');
+    expect(gcode.split('\n').filter((l) => l.startsWith('; model+')).length)
+      .toBeGreaterThan(0);
     expect(await modelFromNcText(gcode)).toEqual(model);
   });
 

@@ -1,5 +1,6 @@
 import {
   BehaviorSubject,
+  catchError,
   combineLatest,
   distinctUntilChanged,
   map,
@@ -8,8 +9,10 @@ import {
   race,
   scan,
   switchMap,
+  tap,
 } from 'rxjs';
-import { recover } from './errors';
+import { errorMessage, reportError } from './errors';
+import { operationFailed, operationSucceeded } from './failed-operations';
 import { GCodeBuilder, JobTime } from '../../cam/gcode-builder';
 import { GcodeListing } from '../../cam/gcode-listing';
 import { resolveStock, stockOffset } from '../../cam/stock';
@@ -570,7 +573,11 @@ function createOperationEntry(
       clearings: input('clearings').pipe(distinctJson()),
       geometry: geometry$,
       optimizeTravel: optimizeTravel$,
-    }).pipe(switchMap((routing) => routeOperation(id, routing, working$)));
+    }).pipe(
+      switchMap((routing) =>
+        routeOperation(id, routing, working$, String(angleKey(angle))),
+      ),
+    );
 
     const tabs$ = combineLatest([framedTabs$, frame$]).pipe(
       map(([all, frame]) =>
@@ -601,9 +608,17 @@ function createOperationEntry(
         tabs.length
           ? race(
               worker.keepTabs(builder, tabs, radius).pipe(
+                tap(() => operationSucceeded(id, String(angleKey(angle)), 'tabs')),
                 // Cutting through the tabs beats not cutting at all; the
-                // user is told.
-                recover('keeping the cuts out of the tabs', () => builder),
+                // user is told, and the job checks say so.
+                catchError((error) => {
+                  operationFailed(id, String(angleKey(angle)), {
+                    kind: 'tabs',
+                    message: errorMessage(error),
+                  });
+                  reportError('keeping the cuts out of the tabs', error);
+                  return of(builder);
+                }),
               ),
               working$,
             )

@@ -133,3 +133,77 @@ export function resolveModel<
     }),
   };
 }
+
+/** A number field whose expression can't be worked out. */
+export type Unresolved = {
+  /** The list it's in at the top of the model (`tools`, …), or the
+   * settings (`stock`, `gcode`). */
+  section: string;
+  /** The item of that list it's in (or under), if it's in a list. */
+  item?: Record<string, unknown>;
+  /** The expression, as typed. */
+  expression: string;
+  /** What's wrong with it. */
+  error: string;
+};
+
+/**
+ * Every number field in `model` whose expression can't be worked out (the
+ * pipelines get `null` for it, like an empty field), with the top-level
+ * item it belongs to. The variables themselves are left out: their own
+ * problems show where they're edited.
+ */
+export function unresolvedNumbers(
+  model: Record<string, unknown> & {
+    variables?: Array<{ id: string; value: unknown }>;
+  },
+  fields: FormlyFieldConfig[],
+): Unresolved[] {
+  const variables = evaluateVariables(model.variables as any);
+  const schema = numberSchema(fields);
+  const found: Unresolved[] = [];
+  const walk = (
+    value: unknown,
+    at: NumberSchema,
+    section: string,
+    item: Record<string, unknown> | undefined,
+  ) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of at.numbers) {
+      const input = record[key];
+      if (typeof input !== 'string') continue;
+      const result = evaluateNumber(input, variables);
+      if (result && 'error' in result) {
+        found.push({
+          section,
+          ...(item ? { item } : {}),
+          expression: input,
+          error: String(result.error),
+        });
+      }
+    }
+    for (const [key, nested] of at.objects) {
+      walk(record[key], nested, section, item);
+    }
+    for (const [key, entry] of at.lists) {
+      const list = record[key];
+      if (!Array.isArray(list)) continue;
+      for (const element of list) {
+        walk(element, entry, section, item ?? element);
+      }
+    }
+  };
+  for (const [key, nested] of schema.objects) {
+    walk(model[key], nested, key, undefined);
+  }
+  for (const [key, entry] of schema.lists) {
+    if (key === 'variables') continue;
+    const list = model[key];
+    if (!Array.isArray(list)) continue;
+    for (const element of list) walk(element, entry, key, element);
+  }
+  return found;
+}

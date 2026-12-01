@@ -13,6 +13,12 @@ import {
 } from '../model-editor/operations/describe';
 import { depthPerStep } from '../model-editor/operations/depth-steps';
 import { shapeLabel } from '../model-editor/shapes/describe';
+import { numberedToolLabel } from '../model-editor/tools';
+import type { Unresolved } from '../model-editor/variables/resolve';
+import {
+  failureList,
+  type OperationFailure,
+} from './failed-operations';
 import { nestPolygons } from '../../cam/polygon-nesting';
 import { rotaryOf } from '../../cam/rotary';
 import {
@@ -267,4 +273,91 @@ export function withClearances(
   return [...found, ...refined].sort(
     (a, b) => (a.level === 'warning' ? 0 : 1) - (b.level === 'warning' ? 0 : 1),
   );
+}
+
+/**
+ * Number fields whose expressions can't be worked out (a variable renamed
+ * or deleted, a typo): the pipelines take them as empty, which can quietly
+ * change a cut (a tool's diameter as 0, the stock's thickness as its
+ * default). One warning for each item they're in.
+ */
+export function unresolvedWarnings(
+  found: Unresolved[],
+  model: ModelType,
+): JobWarning[] {
+  const operations = flatOperations(model.operations ?? []);
+  const byItem = new Map<unknown, Unresolved[]>();
+  for (const u of found) {
+    const key = u.item?.['id'] ?? u.section;
+    byItem.set(key, [...(byItem.get(key) ?? []), u]);
+  }
+  return [...byItem.values()].map((list) => {
+    const { section, item } = list[0];
+    const id = item?.['id'];
+    const where = (() => {
+      switch (section) {
+        case 'tools':
+          return `Tool “${numberedToolLabel(model.tools.find((t) => t.id === id))}”`;
+        case 'shapes':
+          return `Shape “${shapeLabel(
+            model.shapes.find((s) => s.id === id),
+            model.shapes,
+          )}”`;
+        case 'operations': {
+          const op = operations.find((o) => o.id === id) as any;
+          return `Operation “${
+            op?.name ||
+            describeOperation(op, model.shapes, model.tools, operations)
+          }”`;
+        }
+        case 'textStyles':
+          return `Text style “${String(item?.['name'] ?? '')}”`;
+        case 'stock':
+          return 'The stock';
+        case 'gcode':
+          return 'The G-code settings';
+        default:
+          return section;
+      }
+    })();
+    const expressions = list
+      .map((u) => `“${u.expression}” (${u.error})`)
+      .join(', ');
+    return {
+      level: 'warning' as const,
+      text: `${where}: ${expressions} can't be worked out, so it's taken as empty: fix it before cutting`,
+      ...(section === 'operations' && typeof id === 'string'
+        ? { operationId: id }
+        : {}),
+    };
+  });
+}
+
+/**
+ * Operations whose routing failed (they cut nothing) or whose cuts
+ * couldn't be kept out of the tabs: the G-code isn't what the job asks for.
+ */
+export function failureWarnings(
+  all: ReadonlyMap<string, ReadonlyMap<string, OperationFailure>>,
+  model: ModelType,
+): JobWarning[] {
+  const operations = flatOperations(model.operations ?? []);
+  const enabled = new Set(
+    cutOperations(model.operations ?? [])
+      .filter((op) => !op.disabled)
+      .map((op) => op.id),
+  );
+  return failureList(all, enabled).map(({ operationId, failure }) => {
+    const op = operations.find((o) => o.id === operationId) as any;
+    const name =
+      op?.name || describeOperation(op, model.shapes, model.tools, operations);
+    return {
+      level: 'warning' as const,
+      text:
+        failure.kind === 'routing'
+          ? `${name}: couldn't be worked out (${failure.message}), so the G-code leaves it out`
+          : `${name}: its cuts couldn't be kept out of the tabs (${failure.message}), so it cuts through them and parts may come loose`,
+      operationId,
+    };
+  });
 }

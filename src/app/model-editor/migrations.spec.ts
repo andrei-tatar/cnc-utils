@@ -24,6 +24,11 @@ describe('migrations', () => {
     );
   });
 
+  it('keeps the version of a newer project opened as it is', () => {
+    const newer = { ...emptyModel(), version: MODEL_VERSION + 1 } as any;
+    expect(storedModel(newer).version).toBe(MODEL_VERSION + 1);
+  });
+
   it('reads a project without a version as version 1', () => {
     expect(migrate({ a: 2 }, migrations) as any).toEqual({ b: 4 });
   });
