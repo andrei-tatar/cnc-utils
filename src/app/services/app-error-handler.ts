@@ -9,6 +9,21 @@ import { reportError } from '../pipeline/errors';
 @Injectable()
 export class AppErrorHandler implements ErrorHandler {
   handleError(error: unknown): void {
+    if (isResizeObserverLoop(error)) return;
     reportError('unexpectedly', error);
   }
+}
+
+/**
+ * The browser's note that a ResizeObserver changed the layout it was
+ * observing (the toolbar fitting itself, the panes as the window narrows):
+ * the rest is delivered next frame, nothing's lost — not an error to show.
+ */
+function isResizeObserverLoop(error: unknown): boolean {
+  // Angular hands it on wrapped: an Error whose cause is the ErrorEvent.
+  const said = (e: unknown) =>
+    String((e as { message?: unknown })?.message ?? '');
+  return [error, (error as { cause?: unknown })?.cause].some((e) =>
+    said(e).startsWith('ResizeObserver loop'),
+  );
 }

@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  DestroyRef,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, fromEvent, map } from 'rxjs';
 import { Highlight } from '../cam/types';
 import { LineRange, ViewerComponent } from './viewer/viewer.component';
@@ -15,7 +17,11 @@ import { JobAction, ToolbarComponent } from './toolbar/toolbar.component';
 import { EditorDividerComponent } from './editor-divider/editor-divider.component';
 import { ErrorToastComponent } from './error-toast/error-toast.component';
 import { UpdateNoticeComponent } from './update-notice/update-notice.component';
-import { loadEditorWidth } from './editor-divider/editor-width';
+import {
+  fitPanels,
+  loadEditorWidth,
+  NARROW_WIDTH,
+} from './editor-divider/editor-width';
 import { ModelStore } from './services/model-store.service';
 import { CamService } from './services/cam.service';
 import { WorkTracker } from './services/work-tracker.service';
@@ -42,6 +48,9 @@ import { reportError } from './pipeline/errors';
 import { parseModelFile } from '../cam/threemf';
 import { GcodeViewComponent } from './gcode-view/gcode-view.component';
 import { loadGcodeWidth } from './pipeline/gcode-view';
+
+/** What a narrow window shows. */
+type Pane = 'editor' | 'preview' | 'gcode';
 
 @Component({
   selector: 'app-root',
@@ -125,6 +134,35 @@ export class AppComponent {
   readonly gcodeLines = signal<LineRange | null>(null);
   readonly gcodeView = viewChild(GcodeViewComponent);
 
+  /** The window's width, as it changes. */
+  readonly windowWidth = signal(window.innerWidth);
+  readonly gcodeShown = toSignal(this.cam.gcodeShown$, { initialValue: false });
+  /**
+   * The editor's and the G-code panel's widths as shown: as set, narrowed
+   * so the preview keeps its room (see `fitPanels`).
+   */
+  readonly panels = computed(() =>
+    fitPanels(
+      this.editorWidth(),
+      this.gcodeShown() ? this.gcodeWidth() : null,
+      this.windowWidth(),
+    ),
+  );
+  /** A narrow window (a phone, a tablet upright): one pane at a time. */
+  readonly narrow = computed(() => this.windowWidth() < NARROW_WIDTH);
+  /** The tabs a narrow window shows (G-code only while it's open). */
+  readonly narrowPanes = computed(() => [
+    { id: 'editor' as Pane, label: 'Editor' },
+    { id: 'preview' as Pane, label: 'Preview' },
+    ...(this.gcodeShown() ? [{ id: 'gcode' as Pane, label: 'G-code' }] : []),
+  ]);
+  /** The pane picked in a narrow window. */
+  readonly pane = signal<Pane>('editor');
+  /** The pane shown in a narrow window (the G-code's only while open). */
+  readonly shownPane = computed<Pane>(() =>
+    this.pane() === 'gcode' && !this.gcodeShown() ? 'preview' : this.pane(),
+  );
+
   private readonly viewer = viewChild.required(ViewerComponent);
 
   constructor() {
@@ -146,6 +184,13 @@ export class AppComponent {
     fromEvent(window, 'hashchange')
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.projects.openLinked());
+    // The window's width as it changes (observed on the page itself: a
+    // resize event doesn't always come, e.g. when devtools emulate a size).
+    const observer = new ResizeObserver(() =>
+      this.windowWidth.set(window.innerWidth),
+    );
+    observer.observe(document.documentElement);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
     // Agents in the browser can work with the project (WebMCP).
     inject(WebMcp).start({ selectShape: (id) => this.onShapeSelect(id) });
   }
@@ -288,6 +333,8 @@ export class AppComponent {
   showGcode(shown: boolean) {
     this.cam.showGcode(shown);
     if (!shown) this.gcodeLines.set(null);
+    // One pane at a time: opening it shows it.
+    if (this.narrow()) this.pane.set(shown ? 'gcode' : 'preview');
   }
 
   onJobAction(id: string) {

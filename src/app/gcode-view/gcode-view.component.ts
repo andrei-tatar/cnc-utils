@@ -150,7 +150,10 @@ type Lines = { first: number; last: number };
       </footer>
     </div>
   `,
-  host: { '[style.width.px]': 'width()' },
+  host: {
+    '[style.width.px]': 'fill() ? null : (shownWidth() ?? width())',
+    '[class.fill]': 'fill()',
+  },
   styles: `
     :host {
       flex: none;
@@ -159,6 +162,14 @@ type Lines = { first: number; last: number };
       background: var(--editor-card-bg);
       color: var(--bs-body-color);
       font-size: 0.8rem;
+    }
+
+    :host(.fill) {
+      flex: 1;
+    }
+
+    :host(.fill) .handle {
+      display: none;
     }
 
     .handle {
@@ -305,6 +316,10 @@ export class GcodeViewComponent implements OnDestroy {
   readonly working = input(false);
   /** The panel's width, in pixels. */
   readonly width = model.required<number>();
+  /** The width it's shown at, when the window makes it narrower. */
+  readonly shownWidth = input<number | null>(null);
+  /** Takes all the room (a narrow window shows one pane at a time). */
+  readonly fill = input(false);
   /**
    * The lines selected, for the preview to mark (null with no program).
    * Whoever closes the panel forgets them: nothing is said on the way out.
@@ -504,8 +519,11 @@ export class GcodeViewComponent implements OnDestroy {
     if (event.button !== 0) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.resizing.set(true);
-    // Keep the grab point under the cursor instead of snapping to it.
-    this.resizeOffset = event.clientX + this.width();
+    // Keep the grab point under the cursor instead of snapping to it (from
+    // the width it's shown at: the window may have narrowed it).
+    const shown = this.shownWidth() ?? this.width();
+    this.width.set(shown);
+    this.resizeOffset = event.clientX + shown;
     event.preventDefault();
   }
 

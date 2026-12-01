@@ -749,7 +749,8 @@ export type JobAction = {
     // Set by fit() when the window is too narrow for everything: first the
     // status and "Working…" texts go (their dots and spinner stay), then the
     // secondary buttons' labels, then every label, and the name gets shorter,
-    // then the app's name (its logo stays).
+    // then the app's name (its logo stays), then (a phone) the project's
+    // name, the logo and the separators.
     .toolbar:not([data-compact='0']) {
       .status_text,
       .working_label {
@@ -757,12 +758,17 @@ export type JobAction = {
       }
     }
 
-    .toolbar:is([data-compact='2'], [data-compact='3'], [data-compact='4'])
+    .toolbar:is(
+        [data-compact='2'],
+        [data-compact='3'],
+        [data-compact='4'],
+        [data-compact='5']
+      )
       .secondary-label {
       display: none;
     }
 
-    .toolbar:is([data-compact='3'], [data-compact='4']) {
+    .toolbar:is([data-compact='3'], [data-compact='4'], [data-compact='5']) {
       .label {
         display: none;
       }
@@ -776,8 +782,22 @@ export type JobAction = {
       }
     }
 
-    .toolbar[data-compact='4'] .app-name {
+    .toolbar:is([data-compact='4'], [data-compact='5']) .app-name {
       display: none;
+    }
+
+    // A phone: the project's name goes too (its button stays: the menu
+    // says which it is), and the logo, separators and status dot.
+    .toolbar[data-compact='5'] {
+      gap: 4px;
+      padding: 6px 8px;
+
+      .brand,
+      .separator,
+      .status,
+      .project_name {
+        display: none;
+      }
     }
 
     // The menus scroll when taller than the window below the toolbar.
@@ -1184,7 +1204,7 @@ export class ToolbarComponent implements AfterViewInit, OnDestroy {
   /** Use the least compact layout in which everything fits. */
   private fit() {
     const toolbar = this.toolbar().nativeElement;
-    for (const level of ['0', '1', '2', '3', '4']) {
+    for (const level of ['0', '1', '2', '3', '4', '5']) {
       toolbar.dataset['compact'] = level;
       if (this.fits(toolbar)) {
         break;

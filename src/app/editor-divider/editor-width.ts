@@ -26,3 +26,35 @@ export function saveEditorWidth(width: number) {
     localStorage.setItem(EDITOR_WIDTH_STORAGE_KEY, String(width));
   } catch {}
 }
+
+/** Narrower windows show one pane at a time (Editor / Preview / G-code). */
+export const NARROW_WIDTH = 768;
+/** The G-code panel's narrowest (as `clampGcodeWidth` keeps it). */
+const MIN_GCODE_PANEL = 220;
+/** What the dividers between the panes take (px). */
+const DIVIDERS = 12;
+
+/**
+ * The widths the editor and the G-code panel (null: closed) are shown at
+ * in a window `windowWidth` wide, from the widths they were given: as
+ * given while the preview keeps `MIN_VIEWER_WIDTH`, else narrowed —
+ * the G-code panel first, then the editor — down to their own minimums.
+ */
+export function fitPanels(
+  editor: number,
+  gcode: number | null,
+  windowWidth: number,
+): { editor: number; gcode: number | null } {
+  let over = editor + (gcode ?? 0) + DIVIDERS + MIN_VIEWER_WIDTH - windowWidth;
+  let fittedGcode = gcode;
+  if (over > 0 && gcode !== null) {
+    const give = Math.min(over, Math.max(0, gcode - MIN_GCODE_PANEL));
+    fittedGcode = gcode - give;
+    over -= give;
+  }
+  let fittedEditor = editor;
+  if (over > 0) {
+    fittedEditor = Math.max(MIN_EDITOR_WIDTH, editor - over);
+  }
+  return { editor: Math.round(fittedEditor), gcode: fittedGcode };
+}

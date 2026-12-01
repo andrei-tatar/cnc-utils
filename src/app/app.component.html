@@ -32,8 +32,29 @@
     (jobAction)="onJobAction($event)"
   />
 
-  <div class="layout" [class.resizing]="resizing()">
-    <aside class="editor" [style.width.px]="editorWidth()">
+  @if (narrow()) {
+    <nav class="panes" role="tablist" aria-label="Show">
+      @for (p of narrowPanes(); track p.id) {
+        <button
+          type="button"
+          role="tab"
+          class="panes_tab"
+          [class.active]="shownPane() === p.id"
+          [attr.aria-selected]="shownPane() === p.id"
+          (click)="pane.set(p.id)"
+        >
+          {{ p.label }}
+        </button>
+      }
+    </nav>
+  }
+
+  <div class="layout" [class.resizing]="resizing()" [class.narrow]="narrow()">
+    <aside
+      class="editor"
+      [class.off]="narrow() && shownPane() !== 'editor'"
+      [style.width.px]="narrow() ? null : panels().editor"
+    >
       <div class="editor_content">
         <app-model-editor
           [model]="store.value"
@@ -42,9 +63,12 @@
       </div>
     </aside>
 
-    <app-editor-divider [(width)]="editorWidth" [(resizing)]="resizing" />
+    @if (!narrow()) {
+      <app-editor-divider [(width)]="editorWidth" [(resizing)]="resizing" />
+    }
 
     <app-viewer
+      [class.off]="narrow() && shownPane() !== 'preview'"
       [dark]="theme.dark()"
       [shapes]="cam.shapes$"
       [paths]="cam.paths$"
@@ -73,6 +97,9 @@
 
     @if (cam.gcodeShown$ | async) {
       <app-gcode-view
+        [class.off]="narrow() && shownPane() !== 'gcode'"
+        [fill]="narrow()"
+        [shownWidth]="panels().gcode"
         [view]="cam.gcodeView$ | async"
         [dark]="theme.dark()"
         [working]="(isWorking$ | async) ?? false"

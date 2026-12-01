@@ -43,6 +43,49 @@ app-viewer {
   min-width: 0;
 }
 
+// A narrow window: one pane at a time, all the width, picked by the tabs.
+.layout.narrow {
+  .editor,
+  app-viewer {
+    flex: 1;
+    width: auto;
+  }
+}
+
+// Kept (the preview keeps its scene), just not shown.
+.off {
+  display: none !important;
+}
+
+.panes {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px 0;
+  background: var(--editor-panel-bg);
+  border-bottom: 1px solid var(--editor-border);
+}
+
+.panes_tab {
+  flex: 1;
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+
+  &.active {
+    color: var(--bs-body-color);
+    border-bottom-color: var(--bs-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+  }
+}
+
 // Shown while files are dragged over the window. It takes no pointer
 // events, so a file field under it still gets its own drop.
 .drop-zone {
