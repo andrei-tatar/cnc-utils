@@ -20,6 +20,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { groupTemplates, listTemplates, Template } from '../templates';
 import { Project, sameProject } from '../projects';
 import { THEMES, ThemeChoice } from '../theme';
+import type { WorkProgress } from '../services/work-tracker.service';
 import type { CloudUser } from '../projects/cloud-projects.service';
 
 /**
@@ -288,13 +289,45 @@ export type JobAction = {
       </span>
 
       @if (working()) {
-        <span class="working" role="status" title="Working…">
+        @let p = progress();
+        <span
+          class="working"
+          role="status"
+          [title]="p ? workingText(p) : 'Working…'"
+        >
           <span
             class="spinner-border spinner-border-sm"
             aria-hidden="true"
           ></span>
-          <span class="working_label">Working…</span>
+          <span class="working_label">{{
+            p ? workingText(p) : 'Working…'
+          }}</span>
+          @if (p?.stoppable) {
+            <button
+              class="btn btn-sm btn-link working_stop"
+              type="button"
+              title="Stop working out toolpaths, reliefs and the simulation"
+              aria-label="Stop"
+              (click)="stop.emit()"
+            >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="4" y="4" width="8" height="8" rx="1" />
+              </svg>
+            </button>
+          }
         </span>
+      } @else if (stopped()) {
+        <button
+          class="btn btn-sm btn-outline-warning toolbar_button"
+          type="button"
+          title="Work out again what was stopped"
+          (click)="resume.emit()"
+        >
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3" />
+          </svg>
+          <span class="label">Work it out</span>
+        </button>
       }
 
       <span class="toolbar_spacer"></span>
@@ -735,6 +768,16 @@ export type JobAction = {
       color: var(--bs-secondary-color);
     }
 
+    .working_stop {
+      --bs-btn-padding-x: 0.25rem;
+      --bs-btn-padding-y: 0.1rem;
+      color: var(--bs-danger);
+
+      .icon {
+        fill: currentColor;
+      }
+    }
+
     .icon {
       width: 14px;
       height: 14px;
@@ -1052,6 +1095,18 @@ export class ToolbarComponent implements AfterViewInit, OnDestroy {
   readonly themeChange = output<ThemeChoice>();
   /** A computation is running: shows the spinner, blocks the download. */
   readonly working = input(false);
+  /** What's being worked out, while it is (see `WorkTracker.progress$`). */
+  readonly progress = input<WorkProgress | null>(null);
+  /** Something was stopped, and can be worked out again. */
+  readonly stopped = input(false);
+  readonly stop = output();
+  readonly resume = output();
+
+  /** The progress in a few words: "Carving a relief · 3 / 8". */
+  workingText(p: WorkProgress): string {
+    const what = p.label.charAt(0).toUpperCase() + p.label.slice(1);
+    return p.total > 1 ? `${what} · ${p.done} / ${p.total}` : `${what}…`;
+  }
   /** The projects saved in this browser, most recent first. */
   readonly projects = input<Project[]>([]);
   /** Who's signed in to Firebase: null for nobody, undefined when not known yet. */

@@ -8,11 +8,16 @@ import {
   of,
   race,
   scan,
+  startWith,
   switchMap,
   tap,
 } from 'rxjs';
 import { errorMessage, reportError } from './errors';
-import { operationFailed, operationSucceeded } from './failed-operations';
+import {
+  operationFailed,
+  operationSucceeded,
+  retryOf,
+} from './failed-operations';
 import { GCodeBuilder, JobTime } from '../../cam/gcode-builder';
 import { GcodeListing } from '../../cam/gcode-listing';
 import { resolveStock, stockOffset } from '../../cam/stock';
@@ -38,7 +43,7 @@ import {
 } from '../model-editor/operations/rotation';
 import { FlipFrame, flipFrame, flipShapes } from './flip';
 import { tabsNear, tabsOf } from '../../cam/tabs';
-import worker from '../../worker';
+import worker, { StoppedError } from '../../worker';
 import { ModelType } from '../model-editor/model';
 import { describeOperation } from '../model-editor/operations/describe';
 import { geometrySettings } from './geometry-settings';
@@ -574,8 +579,14 @@ function createOperationEntry(
       geometry: geometry$,
       optimizeTravel: optimizeTravel$,
     }).pipe(
+      // Again when asked to after failing (or being stopped).
       switchMap((routing) =>
-        routeOperation(id, routing, working$, String(angleKey(angle))),
+        retryOf(id).pipe(
+          startWith(undefined),
+          switchMap(() =>
+            routeOperation(id, routing, working$, String(angleKey(angle))),
+          ),
+        ),
       ),
     );
 
@@ -614,11 +625,14 @@ function createOperationEntry(
                 // Cutting through the tabs beats not cutting at all; the
                 // user is told, and the job checks say so.
                 catchError((error) => {
+                  const stopped = error instanceof StoppedError;
                   operationFailed(id, String(angleKey(angle)), {
                     kind: 'tabs',
-                    message: errorMessage(error),
+                    message: stopped ? 'stopped' : errorMessage(error),
                   });
-                  reportError('keeping the cuts out of the tabs', error);
+                  if (!stopped) {
+                    reportError('keeping the cuts out of the tabs', error);
+                  }
                   return of(builder);
                 }),
               ),

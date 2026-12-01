@@ -38,9 +38,15 @@
   padding: 12px;
 }
 
-app-viewer {
+app-viewer,
+.viewer-placeholder {
   flex: 1;
   min-width: 0;
+}
+
+// Until the preview (and three.js) has come.
+.viewer-placeholder {
+  background: var(--editor-panel-bg);
 }
 
 // A narrow window: one pane at a time, all the width, picked by the tabs.

@@ -1,5 +1,5 @@
 import { isDevMode } from '@angular/core';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { pack, unpack } from './codec';
 import {
   Contract,
@@ -139,6 +139,64 @@ const idle: PooledWorker[] = [];
 const queue: Job[] = [];
 let nextId = 1;
 
+/** What the pool is doing, for showing progress (see `activity$`). */
+export type WorkActivity = {
+  /** The jobs running, by work function. */
+  running: string[];
+  /** Jobs waiting for a worker. */
+  queued: number;
+  /** Jobs settled since the pool was last idle. */
+  done: number;
+};
+
+const activity = new BehaviorSubject<WorkActivity>({
+  running: [],
+  queued: 0,
+  done: 0,
+});
+/** What the pool is doing, as it changes. */
+export const activity$: Observable<WorkActivity> = activity.asObservable();
+let done = 0;
+
+function reportActivity() {
+  const running = [...pool].flatMap((w) =>
+    w.job && !w.cancelled ? [w.job.work] : [],
+  );
+  if (!running.length && !queue.length) done = 0;
+  activity.next({ running, queued: queue.length, done });
+}
+
+/** A job stopped by `stopJobs`: not an error to report. */
+export class StoppedError extends Error {
+  override name = 'StoppedError';
+  constructor() {
+    super('stopped');
+  }
+}
+
+/**
+ * Stops the jobs running or waiting whose work function `which` picks:
+ * waiting ones are dropped, running ones' workers terminated, and each
+ * settles with a `StoppedError`. Returns how many were stopped.
+ */
+export function stopJobs(which: (work: string) => boolean): number {
+  let stopped = 0;
+  for (const job of queue.filter((j) => which(j.work))) {
+    queue.splice(queue.indexOf(job), 1);
+    job.settle({ kind: 'E', error: new StoppedError() });
+    stopped++;
+  }
+  for (const w of [...pool]) {
+    const job = w.job;
+    if (!job || w.cancelled || !which(job.work)) continue;
+    w.terminate();
+    job.settle({ kind: 'E', error: new StoppedError() });
+    stopped++;
+  }
+  reportActivity();
+  return stopped;
+}
+
 function startJob(work: string, args: unknown[]): Observable<any> {
   return new Observable((subscriber) => {
     let settled = false;
@@ -147,7 +205,10 @@ function startJob(work: string, args: unknown[]): Observable<any> {
       work,
       args: pack(args) as unknown[],
       settle(outcome) {
+        if (settled) return;
         settled = true;
+        done++;
+        reportActivity();
         switch (outcome.kind) {
           case 'N':
             subscriber.next(unpack(outcome.value));
@@ -169,6 +230,7 @@ function startJob(work: string, args: unknown[]): Observable<any> {
       const queued = queue.indexOf(job);
       if (queued >= 0) {
         queue.splice(queued, 1);
+        reportActivity();
         return;
       }
       for (const w of pool) {
@@ -185,16 +247,17 @@ function startJob(work: string, args: unknown[]): Observable<any> {
 function pump() {
   while (queue.length) {
     const active = [...pool].filter((w) => w.job && !w.cancelled).length;
-    if (active >= MAX_WORKERS) return;
+    if (active >= MAX_WORKERS) break;
 
     let w = idle.pop();
     if (!w) {
-      if (pool.size >= MAX_TOTAL_WORKERS) return;
+      if (pool.size >= MAX_TOTAL_WORKERS) break;
       w = new PooledWorker(onFree);
       pool.add(w);
     }
     w.run(queue.shift()!);
   }
+  reportActivity();
 }
 
 function onFree(w: PooledWorker) {

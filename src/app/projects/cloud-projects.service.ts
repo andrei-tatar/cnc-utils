@@ -7,7 +7,7 @@ import { LibraryEntry, sortedByName } from '../model-editor/tools/tool-library';
 import { migrateModel } from '../model-editor/migrations';
 import { reportError } from '../pipeline/errors';
 import { getModelMetadata, loadModelFromMetadata } from '../store';
-import { FIREBASE_CONFIG } from './firebase-config';
+import { APP_CHECK_SITE_KEY, FIREBASE_CONFIG } from './firebase-config';
 import type { Project } from '.';
 
 /** Who's signed in to Firebase. */
@@ -188,6 +188,14 @@ export class CloudProjects {
       import('firebase/database'),
     ]);
     const app = initializeApp(FIREBASE_CONFIG);
+    if (APP_CHECK_SITE_KEY) {
+      // Before the database is used: its requests carry the token.
+      const appCheck = await import('firebase/app-check');
+      appCheck.initializeAppCheck(app, {
+        provider: new appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    }
     const sdk: Sdk = {
       auth: authApi.getAuth(app),
       db: dbApi.getDatabase(app),

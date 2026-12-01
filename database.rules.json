@@ -6,7 +6,7 @@
         ".write": "auth != null && auth.uid === $uid",
         "projects": {
           "$project": {
-            ".validate": "newData.hasChildren(['name', 'savedAt'])",
+            ".validate": "newData.hasChildren(['name', 'savedAt']) && $project.matches(/^[A-Za-z0-9_-]{1,64}$/)",
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 500"
             },
@@ -20,12 +20,12 @@
         },
         "projectModels": {
           "$project": {
-            ".validate": "newData.isString() && newData.val().length <= 10000000"
+            ".validate": "newData.isString() && newData.val().length <= 10000000 && $project.matches(/^[A-Za-z0-9_-]{1,64}$/) && newData.parent().parent().child('projects').child($project).exists()"
           }
         },
         "tools": {
           "$tool": {
-            ".validate": "newData.hasChildren(['tool', 'savedAt'])",
+            ".validate": "newData.hasChildren(['tool', 'savedAt']) && $tool.matches(/^[A-Za-z0-9_-]{1,64}$/)",
             "tool": {
               ".validate": "newData.isString() && newData.val().length <= 100000"
             },

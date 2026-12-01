@@ -1,4 +1,5 @@
 import { catchError, Observable, of, OperatorFunction, Subject } from 'rxjs';
+import { StoppedError } from '../../worker';
 
 /** Something that went wrong, for the UI to tell the user about. */
 export type AppError = {
@@ -42,7 +43,8 @@ export function recover<T>(
   fallback: () => T,
 ): OperatorFunction<T, T> {
   return catchError((error) => {
-    reportError(context, error);
+    // Stopped by the user: they know.
+    if (!(error instanceof StoppedError)) reportError(context, error);
     return of(fallback());
   });
 }

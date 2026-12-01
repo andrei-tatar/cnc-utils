@@ -1,4 +1,4 @@
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, filter, Observable, Subject } from 'rxjs';
 
 /** Why an operation's G-code isn't what it should be. */
 export type OperationFailure = {
@@ -65,4 +65,16 @@ export function failureList(
         list.find((f) => f.kind === 'routing') ?? (list[0] as OperationFailure);
       return { operationId, failure };
     });
+}
+
+const retries = new Subject<void>();
+
+/** Asks every operation that failed (or was stopped) to try again. */
+export function retryFailed(): void {
+  retries.next();
+}
+
+/** When `operationId` should try again: asked to while it has failed. */
+export function retryOf(operationId: string): Observable<void> {
+  return retries.pipe(filter(() => failures.value.has(operationId)));
 }

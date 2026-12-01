@@ -1,6 +1,10 @@
 <div class="app">
   <app-toolbar
     [working]="(isWorking$ | async) ?? false"
+    [progress]="workTracker.progress$ | async"
+    [stopped]="stopped()"
+    (stop)="workTracker.stop()"
+    (resume)="workTracker.resume()"
     [projects]="(store.projects$ | async) ?? []"
     [project]="(store.project$ | async) ?? null"
     [cloudUser]="store.cloud.user$ | async"
@@ -67,33 +71,41 @@
       <app-editor-divider [(width)]="editorWidth" [(resizing)]="resizing" />
     }
 
-    <app-viewer
-      [class.off]="narrow() && shownPane() !== 'preview'"
-      [dark]="theme.dark()"
-      [shapes]="cam.shapes$"
-      [paths]="cam.paths$"
-      [highlight]="(cam.highlight$ | async) ?? NO_HIGHLIGHT"
-      [hiddenShapes]="(cam.hiddenShapes$ | async) ?? []"
-      [stock]="cam.stock$ | async"
-      [time]="cam.time$ | async"
-      [checks]="cam.warnings$ | async"
-      [clampShapes]="cam.clampShapes$ | async"
-      [simulation]="cam.simulation$ | async"
-      [simulating]="(cam.simulate$ | async) ?? false"
-      (simulateChange)="cam.simulate$.next($event)"
-      [simulationQuality]="(cam.simulationQuality$ | async) ?? 'standard'"
-      (simulationQualityChange)="cam.setSimulationQuality($event)"
-      [models]="cam.models$ | async"
-      [editing]="cam.editing$ | async"
-      (shapeSelect)="onShapeSelect($event)"
-      (shapeMove)="onShapeMove($event)"
-      (pointMove)="onPointMove($event)"
-      [gcodeShown]="(cam.gcodeShown$ | async) ?? false"
-      (gcodeShownChange)="showGcode($event)"
-      [gcode]="(cam.gcodeView$ | async)?.listing ?? null"
-      [gcodeLines]="gcodeLines()"
-      (gcodeLine)="gcodeView()?.reveal($event)"
-    />
+    @defer (on immediate) {
+      <app-viewer
+        [refits]="refits()"
+        [class.off]="narrow() && shownPane() !== 'preview'"
+        [dark]="theme.dark()"
+        [shapes]="cam.shapes$"
+        [paths]="cam.paths$"
+        [highlight]="(cam.highlight$ | async) ?? NO_HIGHLIGHT"
+        [hiddenShapes]="(cam.hiddenShapes$ | async) ?? []"
+        [stock]="cam.stock$ | async"
+        [time]="cam.time$ | async"
+        [checks]="cam.warnings$ | async"
+        [clampShapes]="cam.clampShapes$ | async"
+        [simulation]="cam.simulation$ | async"
+        [simulating]="(cam.simulate$ | async) ?? false"
+        (simulateChange)="cam.simulate$.next($event)"
+        [simulationQuality]="(cam.simulationQuality$ | async) ?? 'standard'"
+        (simulationQualityChange)="cam.setSimulationQuality($event)"
+        [models]="cam.models$ | async"
+        [editing]="cam.editing$ | async"
+        (shapeSelect)="onShapeSelect($event)"
+        (shapeMove)="onShapeMove($event)"
+        (pointMove)="onPointMove($event)"
+        [gcodeShown]="(cam.gcodeShown$ | async) ?? false"
+        (gcodeShownChange)="showGcode($event)"
+        [gcode]="(cam.gcodeView$ | async)?.listing ?? null"
+        [gcodeLines]="gcodeLines()"
+        (gcodeLine)="gcodeView()?.reveal($event)"
+      />
+    } @placeholder {
+      <div
+        class="viewer-placeholder"
+        [class.off]="narrow() && shownPane() !== 'preview'"
+      ></div>
+    }
 
     @if (cam.gcodeShown$ | async) {
       <app-gcode-view

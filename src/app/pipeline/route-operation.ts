@@ -13,7 +13,7 @@ import {
 import { GCodeBuilder } from '../../cam/gcode-builder';
 import { GeometrySettings } from '../../cam/geometry';
 import { CamShape } from '../../cam/types';
-import worker from '../../worker';
+import worker, { StoppedError } from '../../worker';
 import { OperationParameters, ToolParameters } from '../model-editor/model';
 import {
   Clearing,
@@ -106,11 +106,12 @@ export function routeOperation(
       tap(() => operationSucceeded(operationId, at, 'routing')),
       // Nothing cut, rather than no G-code at all; the job checks say so.
       catchError((error) => {
+        const stopped = error instanceof StoppedError;
         operationFailed(operationId, at, {
           kind: 'routing',
-          message: errorMessage(error),
+          message: stopped ? 'stopped' : errorMessage(error),
         });
-        reportError(context, error);
+        if (!stopped) reportError(context, error);
         return of(GCodeBuilder.clone(operationGcode));
       }),
     ),

@@ -410,9 +410,11 @@ export function failureWarnings(
     return {
       level: 'warning' as const,
       text:
-        failure.kind === 'routing'
-          ? `${name}: couldn't be worked out (${failure.message}), so the G-code leaves it out`
-          : `${name}: its cuts couldn't be kept out of the tabs (${failure.message}), so it cuts through them and parts may come loose`,
+        failure.message === 'stopped'
+          ? `${name}: stopped before it was worked out, so the G-code leaves it out (“Work it out” in the toolbar)`
+          : failure.kind === 'routing'
+            ? `${name}: couldn't be worked out (${failure.message}), so the G-code leaves it out`
+            : `${name}: its cuts couldn't be kept out of the tabs (${failure.message}), so it cuts through them and parts may come loose`,
       operationId,
     };
   });

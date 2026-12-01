@@ -7,6 +7,7 @@ import {
   Injector,
   OnDestroy,
   OnInit,
+  signal,
   TemplateRef,
   Type,
   ViewChild,
@@ -347,10 +348,21 @@ export type ItemDialog = {
       padding: 2px 0;
       color: var(--bs-tertiary-color);
       touch-action: none;
+      border-radius: 3px;
 
-      &:hover {
+      &:hover,
+      &:focus-visible {
         color: var(--bs-body-color);
       }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent, var(--bs-primary));
+      }
+    }
+
+    .item_header:focus-visible {
+      outline: 2px solid var(--accent, var(--bs-primary));
+      outline-offset: -2px;
     }
 
     .item_index {
@@ -658,6 +670,9 @@ export type ItemDialog = {
           </button>
         </div>
 
+        <span class="visually-hidden" aria-live="polite">{{
+          announcement()
+        }}</span>
         <div
           class="list_items"
           [class.collapsed]="foldable && collapsed"
@@ -676,7 +691,17 @@ export type ItemDialog = {
                 [class.item--invalid]="problems.length"
                 cdkDrag
               >
-                <span class="drag-handle" cdkDragHandle title="drag to reorder"
+                <span
+                  class="drag-handle"
+                  cdkDragHandle
+                  title="drag (or Alt+↑ / Alt+↓) to reorder"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="
+                    'Move ' + itemLabel + ' ' + itemName(field.model)
+                  "
+                  [attr.aria-keyshortcuts]="'Alt+ArrowUp Alt+ArrowDown'"
+                  (keydown)="onMoveKey($event, $index)"
                   ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
                     <g class="dots">
                       <circle cx="6" cy="4" r="1.2" />
@@ -717,14 +742,26 @@ export type ItemDialog = {
               >
                 <div
                   class="item_header"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="dialog ? null : !!field.model.expanded"
+                  [attr.aria-label]="
+                    itemLabel +
+                    ' ' +
+                    ($index + 1) +
+                    ': ' +
+                    itemName(field.model)
+                  "
+                  [attr.aria-keyshortcuts]="'Enter Alt+ArrowUp Alt+ArrowDown'"
                   (click)="
                     dialog ? openItem(field.model.id) : toggleExpanded($index)
                   "
+                  (keydown)="onHeaderKey($event, $index, field.model.id)"
                 >
                   <span
                     class="drag-handle"
                     cdkDragHandle
-                    title="drag to reorder"
+                    title="drag (or Alt+↑ / Alt+↓) to reorder"
                     (click)="$event.stopPropagation()"
                     ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
                       <g class="dots">
@@ -970,6 +1007,7 @@ export class ArrayTypeComponent
   private modals = inject(NgbModal);
   private injector = inject(Injector);
   private changes = inject(ChangeDetectorRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Following the collapsed sections, opened from elsewhere too. */
   private collapsedSync?: Subscription;
   collapsed = false;
@@ -1529,6 +1567,56 @@ export class ArrayTypeComponent
     if (control) {
       control.setValue(!control.value);
     }
+  }
+
+  /** Said to screen readers after a move from the keyboard. */
+  readonly announcement = signal('');
+
+  /**
+   * Keys on an item's header (focused, not one of its buttons): Enter or
+   * Space opens it (as a click), Alt+↑ / Alt+↓ moves it.
+   */
+  onHeaderKey(event: KeyboardEvent, index: number, id: string) {
+    if (event.target !== event.currentTarget) return;
+    if (event.altKey) {
+      this.onMoveKey(event, index);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (this.dialog) this.openItem(id);
+      else this.toggleExpanded(index);
+    }
+  }
+
+  /** Alt+↑ / Alt+↓ (or ↑ / ↓ on a drag handle): one place up or down. */
+  onMoveKey(event: KeyboardEvent, index: number) {
+    const onHandle = (event.currentTarget as HTMLElement).classList.contains(
+      'drag-handle',
+    );
+    if (!event.altKey && !onHandle) return;
+    const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!by) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const to = index + by;
+    if (to < 0 || to >= this.model.length) return;
+    const name = this.itemName(this.model[index]);
+    this.drop({
+      previousIndex: index,
+      currentIndex: to,
+    } as CdkDragDrop<unknown>);
+    this.announcement.set(
+      `${this.itemLabel} ${name} moved to ${to + 1} of ${this.model.length}`,
+    );
+    // Keep the focus on what was moved, in its new place.
+    const selector = onHandle ? '.drag-handle' : '.item_header';
+    setTimeout(() => {
+      // This list's own (the first; nested lists are inside its items).
+      const list = this.host.nativeElement.querySelector('.list_items');
+      const items = list?.querySelectorAll(':scope > .item') ?? [];
+      (items[to]?.querySelector(selector) as HTMLElement | null)?.focus();
+    });
   }
 
   toggleExpanded(index: number) {

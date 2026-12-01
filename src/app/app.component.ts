@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { distinctUntilChanged, fromEvent, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, fromEvent, map } from 'rxjs';
 import { Highlight } from '../cam/types';
-import { LineRange, ViewerComponent } from './viewer/viewer.component';
+import { ViewerComponent } from './viewer/viewer.component';
+import type { LineRange } from './viewer/viewer.component';
 import { ModelEditorComponent } from './model-editor/model-editor.component';
 import { JobAction, ToolbarComponent } from './toolbar/toolbar.component';
 import { EditorDividerComponent } from './editor-divider/editor-divider.component';
@@ -25,6 +26,8 @@ import {
 import { ModelStore } from './services/model-store.service';
 import { CamService } from './services/cam.service';
 import { WorkTracker } from './services/work-tracker.service';
+import { failedOperations$ } from './pipeline/failed-operations';
+import { flatOperations } from './model-editor/operations/flatten';
 import { ProjectCommands } from './projects/project-commands.service';
 import { Cncjs } from './cncjs/cncjs.service';
 import { ModelHistory } from './services/model-history.service';
@@ -83,7 +86,24 @@ export class AppComponent {
   readonly cncjs = inject(Cncjs);
   readonly history = inject(ModelHistory);
   readonly theme = inject(Theme);
-  readonly isWorking$ = inject(WorkTracker).isWorking$;
+  readonly workTracker = inject(WorkTracker);
+  readonly isWorking$ = this.workTracker.isWorking$;
+  /** Operations stopped before they were worked out (see `WorkTracker`). */
+  readonly stopped = toSignal(
+    combineLatest([failedOperations$, this.store.changes$]).pipe(
+      map(([all, model]) => {
+        // (Only those still in the job.)
+        const ids = new Set(flatOperations(model.operations).map((o) => o.id));
+        return [...all].some(
+          ([id, own]) =>
+            ids.has(id) &&
+            [...own.values()].some((f) => f.message === 'stopped'),
+        );
+      }),
+      distinctUntilChanged(),
+    ),
+    { initialValue: false },
+  );
 
   /** More things to do with the job, in the G-code menu. */
   readonly jobActions: JobAction[] = [
@@ -163,14 +183,19 @@ export class AppComponent {
     this.pane() === 'gcode' && !this.gcodeShown() ? 'preview' : this.pane(),
   );
 
-  private readonly viewer = viewChild.required(ViewerComponent);
+  /**
+   * Projects opened (or replaced): the preview frames each afresh. (The
+   * preview is loaded after the editor, `@defer`: three.js is most of the
+   * app's code, so nothing here refers to it directly.)
+   */
+  readonly refits = signal(0);
 
   constructor() {
     // Show a project that was just opened from the top, framed (its shapes
     // are still coming).
     this.store.replaced$
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.viewer().refit());
+      .subscribe(() => this.refits.update((n) => n + 1));
     // An operation opened in the editor: the G-code panel goes to it.
     this.cam.highlight$
       .pipe(

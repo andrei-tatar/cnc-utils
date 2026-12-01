@@ -74,3 +74,8 @@ const worker: Contract = new Proxy({} as Contract, {
 });
 
 export default worker;
+
+/** As the real pool's (`src/worker/index.ts`): nothing here is stopped. */
+export class StoppedError extends Error {
+  override name = 'StoppedError';
+}

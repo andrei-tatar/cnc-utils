@@ -13,9 +13,6 @@ import {
 import {
   ArrowHelper,
   BufferGeometry,
-  BoxGeometry,
-  EdgesGeometry,
-  PlaneGeometry,
   LineSegments,
   Shape,
   LineBasicMaterial,
@@ -42,9 +39,6 @@ import {
   DirectionalLight,
   MeshLambertMaterial,
   DoubleSide,
-  Line,
-  LineDashedMaterial,
-  CylinderGeometry,
   CanvasTexture,
   Points,
   PointsMaterial,
@@ -102,6 +96,7 @@ import {
   visiblePlaneBounds,
 } from './helpers/grid-labels';
 import { DirectionArrows } from './helpers/direction-arrows';
+import { StockLayer } from './helpers/stock-layer';
 import { nestPolygons } from '../../cam/polygon-nesting';
 import { hasArcs, polygonPoints } from '../../cam/arcs';
 import {
@@ -769,6 +764,19 @@ export class ViewerComponent implements OnInit, OnDestroy {
   /** Clicking shapes to edit them, dragging them and their points. */
   private shapeEditor!: ShapeEditor;
 
+  /**
+   * Counts the projects opened (or replaced): each new one is framed
+   * afresh (`refit`), so whoever opens them needn't reach the viewer.
+   */
+  @Input()
+  set refits(value: number) {
+    if (this.refitsSeen !== null && value !== this.refitsSeen && this.camera) {
+      this.refit();
+    }
+    this.refitsSeen = value;
+  }
+  private refitsSeen: number | null = null;
+
   /** The shape being edited (open in the editor) and its points. */
   @Input()
   set editing(value: ShapeEditing | null) {
@@ -952,7 +960,7 @@ export class ViewerComponent implements OnInit, OnDestroy {
    */
   private pathsGroup = new Group();
   /** The stock's outline and top (and the rotary axis it's held on). */
-  private stockBox = new Group();
+  private stockLayer = new StockLayer();
 
   /** Shapes marked as clamps: drawn in red. */
   @Input()
@@ -1105,112 +1113,14 @@ export class ViewerComponent implements OnInit, OnDestroy {
     ];
     axes.forEach((axis) => scene.add(axis));
 
-    // The stock, as a box from its top (Z0 of the design) down, and the
-    // G-code's zero, where the axes are drawn.
-    const stockBox = this.stockBox;
-    this.content.add(stockBox);
-    const stockEdges = new LineBasicMaterial({
-      transparent: true,
-      opacity: 0.7,
-    });
-    const stockTop = new MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.06,
-      depthWrite: false,
-    });
-    const stockSkin = new MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.06,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-    const rotaryAxis = new LineDashedMaterial({
-      dashSize: 4,
-      gapSize: 3,
-    });
+    // The stock (see `StockLayer`), and the G-code's zero, where the axes
+    // are drawn.
+    const stockLayer = this.stockLayer;
+    this.content.add(stockLayer.group);
     this.stock$.pipe(takeUntil(this.destroy$)).subscribe((view) => {
-      stockBox.children.forEach((child) => {
-        (child as Mesh).geometry.dispose();
-      });
-      stockBox.clear();
       const zero = view?.zero ?? { x: 0, y: 0, z: 0 };
       axes.forEach((axis) => axis.position.set(zero.x, zero.y, zero.z));
-      if (view?.stock.enabled) {
-        const { width, height, thickness, x, y } = view.stock;
-        const rotary = rotaryOf(view.stock);
-        if (rotary?.round) {
-          // A round blank: its ends and four lines along it, see-through.
-          const length = rotary.along === 'x' ? width : height;
-          const r = rotary.halfThickness;
-          const outline = cylinderOutline(r, length);
-          const skin = new CylinderGeometry(r, r, length, 64, 1, true);
-          for (const geometry of [outline, skin]) {
-            if (rotary.along === 'x') geometry.rotateZ(-Math.PI / 2);
-            geometry.translate(x + width / 2, y + height / 2, -thickness / 2);
-          }
-          stockBox.add(
-            new LineSegments(outline, stockEdges),
-            new Mesh(skin, stockSkin),
-          );
-          // Its surface unrolled, flat on Z0: where wrapped operations'
-          // shapes are drawn (the axis line down its middle).
-          const half = Math.PI * r;
-          const [a0, a1] = [rotary.across - half, rotary.across + half];
-          const corners =
-            rotary.along === 'x'
-              ? [
-                  [x, a0],
-                  [x + width, a0],
-                  [x + width, a1],
-                  [x, a1],
-                ]
-              : [
-                  [a0, y],
-                  [a1, y],
-                  [a1, y + height],
-                  [a0, y + height],
-                ];
-          const unrolled = new Line(
-            new BufferGeometry().setFromPoints(
-              [...corners, corners[0]].map(
-                ([px, py]) => new Vector3(px, py, 0),
-              ),
-            ),
-            rotaryAxis,
-          );
-          unrolled.computeLineDistances();
-          stockBox.add(unrolled);
-        } else {
-          const box = new BoxGeometry(width, height, thickness);
-          box.translate(x + width / 2, y + height / 2, -thickness / 2);
-          const edges = new LineSegments(new EdgesGeometry(box), stockEdges);
-          box.dispose();
-          const top = new PlaneGeometry(width, height);
-          top.translate(x + width / 2, y + height / 2, 0);
-          stockBox.add(edges, new Mesh(top, stockTop));
-        }
-        // The rotary axis it's held on, a little past either end.
-        if (rotary) {
-          const z = -rotary.halfThickness;
-          const reach = 10;
-          const ends =
-            rotary.along === 'x'
-              ? [
-                  new Vector3(x - reach, rotary.across, z),
-                  new Vector3(x + width + reach, rotary.across, z),
-                ]
-              : [
-                  new Vector3(rotary.across, y - reach, z),
-                  new Vector3(rotary.across, y + height + reach, z),
-                ];
-          const axis = new Line(
-            new BufferGeometry().setFromPoints(ends),
-            rotaryAxis,
-          );
-          axis.computeLineDistances();
-          stockBox.add(axis);
-        }
-      }
+      stockLayer.update(view?.stock ?? null);
       this.requestRender();
     });
 
@@ -1395,9 +1305,7 @@ export class ViewerComponent implements OnInit, OnDestroy {
       grid.colors = palette.grid;
       zGrid.colors = palette.grid;
       viewKey = '';
-      for (const stock of [stockEdges, stockTop, stockSkin, rotaryAxis]) {
-        stock.color.copy(palette.stock);
-      }
+      stockLayer.setColors(palette.stock, palette.clamp);
       material.color.copy(palette.shape);
       material.opacity = palette.shapeOpacity;
       materialHighlight.color.copy(palette.shape);
@@ -2005,12 +1913,17 @@ export class ViewerComponent implements OnInit, OnDestroy {
   onKeydown(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
     if (
+      event.defaultPrevented ||
+      // Held down: once, not on and off again and again.
+      event.repeat ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
       target?.closest(
-        'input, textarea, select, [contenteditable], .modal, .monaco-editor',
-      )
+        'input, textarea, select, [contenteditable], .modal, .monaco-editor, [role="button"], [role="tab"], .dropdown-menu',
+      ) ||
+      // A menu open: its keys are its own.
+      document.querySelector('.dropdown-menu.show')
     ) {
       return;
     }
@@ -2094,7 +2007,7 @@ export class ViewerComponent implements OnInit, OnDestroy {
         this.shapeEditor.setVisible(!map);
         // A solid on a rotary axis can be cut away anywhere round: the
         // stock's box would hide that.
-        this.stockBox.visible = !(map && 'positions' in map);
+        this.stockLayer.group.visible = !(map && 'positions' in map);
         if (map) {
           const solid =
             'positions' in map
@@ -2289,6 +2202,7 @@ export class ViewerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearTimeout(this.arrowsTimer);
     this.destroy$.next(1);
+    this.stockLayer.dispose();
   }
 
   private drawPaths(o: {
@@ -2658,29 +2572,6 @@ function tabBlock(
  * A cylinder's outline along Y, centred on the origin: its two ends and
  * four lines along it.
  */
-function cylinderOutline(radius: number, length: number): BufferGeometry {
-  const points: Vector3[] = [];
-  const segments = 64;
-  for (const y of [-length / 2, length / 2]) {
-    for (let k = 0; k < segments; k++) {
-      const a = (k / segments) * 2 * Math.PI;
-      const b = ((k + 1) / segments) * 2 * Math.PI;
-      points.push(
-        new Vector3(radius * Math.cos(a), y, radius * Math.sin(a)),
-        new Vector3(radius * Math.cos(b), y, radius * Math.sin(b)),
-      );
-    }
-  }
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * 2 * Math.PI;
-    const [cx, cz] = [radius * Math.cos(a), radius * Math.sin(a)];
-    points.push(
-      new Vector3(cx, -length / 2, cz),
-      new Vector3(cx, length / 2, cz),
-    );
-  }
-  return new BufferGeometry().setFromPoints(points);
-}
 
 /** Paths grouped by what's drawn together: operation, move type, shape. */
 function groupPaths(paths: CamPath[]): Map<string, CamPath[]> {
