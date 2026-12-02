@@ -11,6 +11,8 @@ export * from './trace-bitmap';
 export * from './route-drill';
 export * from './route-helix';
 export * from './route-chamfer';
+export * from './route-edge-profile';
+export * from './route-dovetail';
 export * from './route-rest';
 export * from './keep-tabs';
 export * from './route-keyhole';

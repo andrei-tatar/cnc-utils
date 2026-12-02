@@ -68,6 +68,16 @@ export function describeOperation(
     case 'chamfer':
       what = `chamfer ${mm(operation.chamferWidth ?? 0)}`;
       break;
+    case 'edge-profile':
+      what = `${
+        tools.find((t) => t.id === operation.toolId)?.bitType === 'cove'
+          ? 'cove'
+          : 'roundover'
+      }${+operation.edgeDepth > 0 ? ` ${mm(+operation.edgeDepth)} deep` : ''}`;
+      break;
+    case 'dovetail':
+      what = `dovetail ${operation.dovetailMode === 'key' ? 'key' : 'groove'} ${mm(+operation.depth || 0)}`;
+      break;
     case 'inlay-plug':
       what = 'inlay plug';
       break;

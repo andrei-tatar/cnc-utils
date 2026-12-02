@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { taperedBallNose } from '../../../cam/simulate';
+import { dovetailNeck } from './index';
 import {
   DrawnTool,
   halfWidthAt,
@@ -395,7 +396,8 @@ const isEndMill = (tool: DrawnTool) =>
  * rising to the right where it lifts the chips (an upcut bit, and the bits
  * that don't say), to the left where it presses them down (downcut); a
  * compression bit's go up at the tip (`upcutTip`), down above.
- * Straight flutes run straight up. None for a V-bit or a keyhole bit.
+ * Straight flutes run straight up. None for a V-bit, a keyhole bit or the
+ * bits that cut a shape (roundover, cove, dovetail: short, straight edges).
  */
 function spirals(
   tool: DrawnTool,
@@ -404,7 +406,8 @@ function spirals(
   x: (mm: number) => number,
   y: (mm: number) => number,
 ): string[] {
-  if (tool.bitType === 'v-bit' || tool.bitType === 'keyhole' || !(top > 0)) {
+  const shaped = ['v-bit', 'keyhole', 'roundover', 'cove', 'dovetail'];
+  if (shaped.includes(tool.bitType ?? 'end-mill') || !(top > 0)) {
     return [];
   }
   const diameter = positive(tool.diameter);
@@ -466,8 +469,13 @@ function overview(tool: DrawnTool, id: string): Drawing {
   const diameter = positive(tool.diameter);
   const r = diameter / 2;
   const keyhole = tool.bitType === 'keyhole';
-  const head = keyhole ? positive(tool.headHeight) : 0;
-  const tip = keyhole ? head : tipHeight(tool);
+  const dovetail = tool.bitType === 'dovetail';
+  const head = keyhole
+    ? positive(tool.headHeight)
+    : dovetail
+      ? positive(tool.dovetailHeight)
+      : 0;
+  const tip = keyhole || dovetail ? head : tipHeight(tool);
   const fluteLength = positive(tool.fluteLength);
   const stickout = positive(tool.stickout);
   // Without lengths: enough of it to see what it is.
@@ -528,8 +536,13 @@ function overview(tool: DrawnTool, id: string): Drawing {
       `upcut ${mm(upcut)}`,
     );
   }
-  if (keyhole) {
-    const neck = Math.min(positive(tool.neckDiameter) / 2, r);
+  if (keyhole || dovetail) {
+    const neck = Math.min(
+      (dovetail
+        ? dovetailNeck({ ...tool, diameter })
+        : positive(tool.neckDiameter)) / 2,
+      r,
+    );
     if (head) {
       dims.up(y(0), y(head), x(-r) - 16, x(-r), x(-r), `head ${mm(head)}`);
     }
@@ -549,7 +562,7 @@ function overview(tool: DrawnTool, id: string): Drawing {
     }
   }
 
-  const fluted = fluteLength || (keyhole ? head : 0);
+  const fluted = fluteLength || (keyhole || dovetail ? head : 0);
   const outline = toolOutline(tool, shown * 1.1);
   const nutWidth = Math.min(WIDTH - 40, Math.max(diameter * scale * 1.7, 84));
   return {
@@ -639,6 +652,59 @@ function tipDetail(tool: DrawnTool, id: string): Drawing | null {
         {
           at: [r - corner + corner * Math.SQRT1_2, corner * (1 - Math.SQRT1_2)],
           text: `corner r${mm(corner)}`,
+        },
+      ];
+      break;
+    }
+    case 'roundover':
+    case 'cove': {
+      const radius = Math.min(positive(tool.edgeRadius), r);
+      if (!radius) return null;
+      flat = 2 * (r - radius);
+      across = diameter;
+      const tip = r - radius;
+      // Half way round its quarter circle.
+      const at: OutlinePoint =
+        tool.bitType === 'roundover'
+          ? [tip + radius * (1 - Math.SQRT1_2), radius * Math.SQRT1_2]
+          : [tip + radius * Math.SQRT1_2, radius * (1 - Math.SQRT1_2)];
+      notes = () => [
+        {
+          at,
+          text: `${tool.bitType === 'roundover' ? 'round' : 'cove'} R${mm(radius)}`,
+        },
+      ];
+      break;
+    }
+    case 'tapered-end-mill': {
+      flat = Math.min(positive(tool.tipDiameter), diameter);
+      across = flat
+        ? Math.min(diameter, Math.max(5 * flat, diameter / 4))
+        : diameter / 2;
+      const taper = positive(tool.taperAngle);
+      notes = (upTo) => [
+        {
+          at: onSide(
+            [flat / 2, 0],
+            Math.tan((taper * Math.PI) / 180),
+            across / 2,
+            upTo,
+          ),
+          text: `taper ${mm(taper)}° a side`,
+        },
+      ];
+      break;
+    }
+    case 'dovetail': {
+      const angle = positive(tool.dovetailAngle);
+      const head = positive(tool.dovetailHeight);
+      if (!angle || !head) return null;
+      across = diameter;
+      const neck = Math.min(dovetailNeck({ ...tool, diameter }) / 2, r);
+      notes = () => [
+        {
+          at: [(r + neck) / 2, head / 2],
+          text: `${mm(angle)}° a side`,
         },
       ];
       break;

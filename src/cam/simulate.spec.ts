@@ -131,3 +131,72 @@ describe('simulating a plunge', () => {
     expect(at(40, 30)).toBe(0);
   });
 });
+
+describe('the shaped bits’ profiles', () => {
+  // Ø10 with a 3 mm round: a Ø4 flat tip.
+  it('rounds a roundover’s edge from its tip out (concave, steep first)', () => {
+    const profile = toolProfile({
+      bitType: 'roundover',
+      diameter: 10,
+      edgeRadius: 3,
+    });
+    expect(profile(1)).toBe(0);
+    expect(profile(2)).toBeCloseTo(0, 9);
+    expect(profile(3.5)).toBeCloseTo(Math.sqrt(9 - 1.5 * 1.5), 9);
+    expect(profile(5)).toBeCloseTo(3, 9);
+  });
+
+  it('rounds a cove bit like a bull nose as big as its hollow', () => {
+    const profile = toolProfile({
+      bitType: 'cove',
+      diameter: 10,
+      edgeRadius: 3,
+    });
+    expect(profile(2)).toBe(0);
+    expect(profile(3.5)).toBeCloseTo(3 - Math.sqrt(9 - 1.5 * 1.5), 9);
+    expect(profile(5)).toBeCloseTo(3, 9);
+  });
+
+  it('tapers a tapered end mill from its flat tip', () => {
+    const profile = toolProfile({
+      bitType: 'tapered-end-mill',
+      diameter: 6,
+      tipDiameter: 1,
+      taperAngle: 10,
+    });
+    expect(profile(0.5)).toBe(0);
+    expect(profile(1.5)).toBeCloseTo(1 / Math.tan((10 * Math.PI) / 180), 9);
+  });
+
+  it('leaves a convex quarter circle on the edge a roundover runs along', () => {
+    // The part is below y = 10; the tip's edge on it: the axis 2 out.
+    const stock = { minX: 0, minY: 0, maxX: 20, maxY: 20, top: 0, bottom: -10 };
+    const along: CamPath = {
+      sourceShapeId: 's',
+      sourceOperationId: 'op',
+      type: 'carve',
+      points: [
+        { x: -5, y: 12, z: -3 },
+        { x: 25, y: 12, z: -3 },
+      ],
+    };
+    const map = simulateStock(
+      [along],
+      { op: { bitType: 'roundover', diameter: 10, edgeRadius: 3 } },
+      stock,
+      160_000,
+    );
+    const at = (y: number) =>
+      map.heights[
+        Math.floor((y - map.minY) / map.cell) * map.nx +
+          Math.floor((10 - map.minX) / map.cell)
+      ];
+    // u in from the edge, the round is −3 + √(9 − (3 − u)²) high.
+    for (const u of [0.5, 1.5, 2.5]) {
+      const y = 10 - u + map.cell / 2;
+      expect(at(y)).toBeCloseTo(-3 + Math.sqrt(9 - (3 - u) ** 2), 0);
+    }
+    // A round's width in, the top is untouched.
+    expect(at(6.5)).toBe(0);
+  });
+});

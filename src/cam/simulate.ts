@@ -14,8 +14,13 @@ export type SimulatedTool = {
   pointAngle?: number;
   /** Tapered ball nose: the radius of the ball at its tip (mm). */
   tipRadius?: number;
-  /** Tapered ball nose: how far its side leans off the axis (degrees). */
+  /**
+   * Tapered ball nose and tapered end mill: how far its side leans off the
+   * axis (degrees).
+   */
   taperAngle?: number;
+  /** Roundover and cove bit: the radius of their round (mm). */
+  edgeRadius?: number;
 };
 
 /** The block of material to cut into, in design coordinates. */
@@ -127,6 +132,31 @@ export function toolProfile(tool: SimulatedTool): (d: number) => number {
       const tan = Math.tan((((tool.pointAngle ?? 118) / 2) * Math.PI) / 180);
       return (d) => d / Math.max(tan, 1e-6);
     }
+    case 'tapered-end-mill': {
+      // A V-bit with a flat tip, the V twice the taper.
+      const tip = Math.min(r, Math.max(0, tool.tipDiameter ?? 0) / 2);
+      const tan = Math.tan(((tool.taperAngle ?? 0) * Math.PI) / 180);
+      return (d) => (d <= tip ? 0 : (d - tip) / Math.max(tan, 1e-6));
+    }
+    case 'roundover': {
+      // A flat tip, then a concave quarter circle out to the full width:
+      // its centre level with the tip, a radius beyond the tip's edge.
+      const R = Math.min(Math.max(0, tool.edgeRadius ?? 0), r);
+      const tip = r - R;
+      return (d) =>
+        d <= tip
+          ? 0
+          : Math.sqrt(Math.max(0, R * R - (tip + R - d) * (tip + R - d)));
+    }
+    case 'cove': {
+      // A bull nose with a corner as big as the hollow it cuts.
+      const R = Math.min(Math.max(0, tool.edgeRadius ?? 0), r);
+      const flat = r - R;
+      return (d) =>
+        d <= flat
+          ? 0
+          : R - Math.sqrt(Math.max(0, R * R - (d - flat) * (d - flat)));
+    }
     case 'tapered-ball-nose': {
       const { ball, reach, height, tan } = taperedBallNose(tool);
       return (d) =>
@@ -134,6 +164,8 @@ export function toolProfile(tool: SimulatedTool): (d: number) => number {
           ? ball - Math.sqrt(Math.max(0, ball * ball - d * d))
           : height + (d - reach) / tan;
     }
+    // A keyhole or dovetail bit is wider at its tip than above it: seen
+    // from above (all a heightmap holds), a flat end mill as wide as its tip.
     default:
       return () => 0;
   }

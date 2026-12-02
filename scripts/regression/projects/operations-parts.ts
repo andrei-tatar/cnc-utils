@@ -698,6 +698,40 @@ export function chamfer(
   };
 }
 
+export function edgeProfile(
+  id: string,
+  toolId: string,
+  shapeId: string,
+  f: Fields<'edge-profile'> = {},
+): Operation {
+  return {
+    ...base(id, toolId, shapeId),
+    type: 'edge-profile',
+    profileEdges: 'part',
+    passes: 1,
+    direction: 'climb',
+    ...f,
+  };
+}
+
+export function dovetail(
+  id: string,
+  toolId: string,
+  shapeId: string,
+  f: Fields<'dovetail'> = {},
+): Operation {
+  return {
+    ...base(id, toolId, shapeId),
+    type: 'dovetail',
+    dovetailMode: 'groove',
+    depth: 6,
+    dovetailPlay: 0.2,
+    passes: 1,
+    direction: 'climb',
+    ...f,
+  };
+}
+
 export function rest(
   id: string,
   toolId: string,

@@ -78,6 +78,7 @@ export function simulationInput(
       pointAngle: tool.pointAngle,
       tipRadius: tool.tipRadius,
       taperAngle: tool.taperAngle,
+      edgeRadius: tool.edgeRadius,
     };
     widest = Math.max(widest, tool.diameter);
   }

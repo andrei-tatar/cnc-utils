@@ -12,7 +12,7 @@ import {
 } from '../../../cam/feeds-speeds';
 import { numberIn, resolvedItem } from '../variables/field';
 import { rootModel } from '../shapes/describe';
-import type { ToolType } from '../tools';
+import { routingTool, type ToolType } from '../tools';
 import { depthPerStep, totalDepth } from './depth-steps';
 
 /** Flutes a tool has when it doesn't say. */
@@ -41,6 +41,8 @@ export function operationCut(
       ),
     };
   }
+  // A tapered end mill cuts as the V-bit it is.
+  tool = tool && routingTool(tool);
   const diameter = tool?.diameter ?? 0;
   if (!op || !(diameter > 0)) {
     return null;
@@ -60,6 +62,30 @@ export function operationCut(
       kind: 'drill',
       diameter,
       depth: peck > 0 ? peck : (op.depth ?? 0),
+    };
+  }
+  if (op.type === 'edge-profile') {
+    // Its quarter circle takes the edge, at most a radius into it, the
+    // depth each pass goes deeper.
+    const radius = Math.min(tool?.edgeRadius ?? 0, diameter / 2);
+    const total = +op.edgeDepth > 0 ? +op.edgeDepth : radius;
+    return {
+      kind: 'mill',
+      diameter,
+      flutes,
+      depth: total / Math.max(1, op.passes ?? 1),
+      width: Math.max(radius, 0.1),
+    };
+  }
+  if (op.type === 'dovetail' || bit === 'dovetail') {
+    // A slot as wide as its tip (a key's passes take as much).
+    const depth = Math.min(op.depth ?? 0, tool?.dovetailHeight ?? Infinity);
+    return {
+      kind: 'mill',
+      diameter,
+      flutes,
+      depth: depth / Math.max(1, op.passes ?? 1),
+      width: diameter,
     };
   }
   if (bit === 'keyhole' || op.type === 'keyhole') {

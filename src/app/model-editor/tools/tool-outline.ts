@@ -1,5 +1,5 @@
 import { taperedBallNose, toolProfile } from '../../../cam/simulate';
-import type { ToolType } from './index';
+import { dovetailNeck, type ToolType } from './index';
 
 /** A point of a bit's outline: mm from its axis, mm above its tip. */
 export type OutlinePoint = [number, number];
@@ -23,6 +23,9 @@ export type DrawnTool = Partial<
     | 'flutes'
     | 'fluteType'
     | 'upcutLength'
+    | 'edgeRadius'
+    | 'dovetailAngle'
+    | 'dovetailHeight'
   >
 >;
 
@@ -32,7 +35,7 @@ const positive = (value: unknown): number =>
 /** How high above the tip the bit reaches its full diameter. */
 export function tipHeight(tool: DrawnTool): number {
   const diameter = positive(tool.diameter);
-  if (tool.bitType === 'keyhole') {
+  if (tool.bitType === 'keyhole' || tool.bitType === 'dovetail') {
     return 0;
   }
   return toolProfile({
@@ -58,6 +61,18 @@ export function toolOutline(tool: DrawnTool, top: number): OutlinePoint[] {
       [0, 0],
       [r, 0],
       [r, head],
+      [neck, head],
+      [neck, Math.max(top, head)],
+    ];
+  }
+  if (tool.bitType === 'dovetail') {
+    // Widest at the tip, its side leaning in up the head; the shank above
+    // as wide as the neck.
+    const head = positive(tool.dovetailHeight);
+    const neck = Math.min(dovetailNeck({ ...tool, diameter }) / 2, r);
+    return [
+      [0, 0],
+      [r, 0],
       [neck, head],
       [neck, Math.max(top, head)],
     ];
@@ -111,6 +126,11 @@ function corners(tool: DrawnTool, r: number): number[] {
       return [positive(tool.tipDiameter) / 2];
     case 'bull-nose':
       return [r - Math.min(positive(tool.cornerRadius), r)];
+    case 'roundover':
+    case 'cove':
+      return [r - Math.min(positive(tool.edgeRadius), r)];
+    case 'tapered-end-mill':
+      return [positive(tool.tipDiameter) / 2];
     case 'tapered-ball-nose':
       return [taperedBallNose({ ...tool, diameter: 2 * r }).reach];
     default:

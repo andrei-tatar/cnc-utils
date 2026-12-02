@@ -5,7 +5,7 @@ import {
   OperationType,
   ToolParameters,
 } from '../model-editor/model';
-import { toolLabel, toolNumber } from '../model-editor/tools';
+import { routingTool, toolLabel, toolNumber } from '../model-editor/tools';
 import { withOverrides } from '../model-editor/tools/feeds-and-speeds';
 import {
   Clearing,
@@ -92,8 +92,13 @@ export function operationInputs(
     stock?: ModelType['stock'];
   },
 ): OperationInputs {
+  // A tapered end mill cuts as the V-bit it is (a flat tip, the V twice
+  // its taper), except in a relief, which carves with its own shape (and
+  // steps over a share of its tip).
+  const asVBits = tools.map(routingTool);
+  const own = operationParameters.type === 'relief' ? tools : asVBits;
   // The operation's own feeds and speeds win over its tool's.
-  const found = tools.find((t) => t.id === toolId);
+  const found = own.find((t) => t.id === toolId);
   const tool =
     found &&
     withOverrides(found, {
@@ -125,25 +130,29 @@ export function operationInputs(
 
   // V-carve clearing borrows its shape, bit and depths from the v-carve it
   // clears for, so it follows any change made there.
-  const source = vCarveSource(operationParameters, operations, tools);
+  const source = vCarveSource(operationParameters, operations, asVBits);
   const plug = plugSource(
     { ...operationParameters, toolId },
     operations,
-    tools,
+    asVBits,
   );
-  const rest = restSource(operationParameters, operations, tools);
-  const flatPlug = flatPlugSource(operationParameters, operations, tools);
+  const rest = restSource(operationParameters, operations, asVBits);
+  const flatPlug = flatPlugSource(operationParameters, operations, asVBits);
   const imageEngrave = imageEngraveSource(
     operationParameters,
     operations,
-    tools,
+    asVBits,
   );
   const relief = reliefSource(operationParameters, operations);
   const dowels = flipDowels(operationParameters, operations, stock);
 
   const toolInfo: ToolInfo | null = tool
     ? {
-        number: toolNumber(found!, tools),
+        // (Its place in the list, when it has no index: the tool itself.)
+        number: toolNumber(
+          tools.find((t) => t.id === toolId)!,
+          tools,
+        ),
         label: toolLabel(tool),
         spindleSpeed: tool.spindleSpeed || undefined,
         feedRate: tool.feedRate || undefined,

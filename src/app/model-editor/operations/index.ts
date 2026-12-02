@@ -5,6 +5,7 @@ import { allShapes, rootModel, shapeLabel } from '../shapes/describe';
 import {
   allTools,
   BitType,
+  EDGE_BITS,
   ROUND_CUTTERS,
   numberedToolLabel,
   SIDE_CUTTING,
@@ -63,6 +64,14 @@ import {
   Definition as ChamferDefinition,
   ModelType as ChamferModelType,
 } from './operation-chamfer';
+import {
+  Definition as EdgeProfileDefinition,
+  ModelType as EdgeProfileModelType,
+} from './operation-edge-profile';
+import {
+  Definition as DovetailDefinition,
+  ModelType as DovetailModelType,
+} from './operation-dovetail';
 
 import {
   Definition as InlayDefinition,
@@ -136,6 +145,8 @@ const operations = [
   HelixDefinition,
   KeyholeDefinition,
   ChamferDefinition,
+  EdgeProfileDefinition,
+  DovetailDefinition,
   VCarveDefinition,
   VCarveClearDefinition,
   InlayDefinition,
@@ -189,19 +200,30 @@ const allowedBits: Record<
   [FlatDefinition.type]: { bits: SIDE_CUTTING, needs: 'a cutter, not a drill' },
   [RestDefinition.type]: { bits: ROUND_CUTTERS, needs: 'an end mill' },
   [HelixDefinition.type]: { bits: ROUND_CUTTERS, needs: 'an end mill' },
-  [VCarveDefinition.type]: { bits: ['v-bit'], needs: 'a V-bit' },
+  [VCarveDefinition.type]: {
+    bits: ['v-bit', 'tapered-end-mill'],
+    needs: 'a V-bit (or a tapered end mill)',
+  },
   [InlayDefinition.type]: { bits: ['v-bit'], needs: 'a V-bit' },
   [ChamferDefinition.type]: { bits: ['v-bit'], needs: 'a V-bit' },
+  [EdgeProfileDefinition.type]: {
+    bits: EDGE_BITS,
+    needs: 'a roundover or cove bit',
+  },
+  [DovetailDefinition.type]: { bits: ['dovetail'], needs: 'a dovetail bit' },
   [VCarveClearDefinition.type]: { bits: ROUND_CUTTERS, needs: 'an end mill' },
   [FlatPlugDefinition.type]: { bits: ROUND_CUTTERS, needs: 'an end mill' },
   [KeyholeDefinition.type]: { bits: ['keyhole'], needs: 'a keyhole bit' },
-  [ImageEngraveDefinition.type]: { bits: ['v-bit'], needs: 'a V-bit' },
+  [ImageEngraveDefinition.type]: {
+    bits: ['v-bit', 'tapered-end-mill'],
+    needs: 'a V-bit (or a tapered end mill)',
+  },
   [ImageEngraveClearDefinition.type]: {
     bits: ROUND_CUTTERS,
     needs: 'an end mill',
   },
   [ReliefDefinition.type]: {
-    bits: [...SIDE_CUTTING, 'tapered-ball-nose'],
+    bits: [...SIDE_CUTTING, 'tapered-ball-nose', 'tapered-end-mill'],
     needs: 'a ball nose (or another cutter, not a drill)',
   },
   [ReliefRoughDefinition.type]: { bits: ROUND_CUTTERS, needs: 'an end mill' },
@@ -256,6 +278,8 @@ export type ModelType = {
         | DrillModelType
         | HelixModelType
         | ChamferModelType
+        | EdgeProfileModelType
+        | DovetailModelType
         | InlayModelType
         | RestModelType
         | KeyholeModelType
@@ -529,6 +553,7 @@ function operationFields(inner: boolean): FormlyFieldConfig[] {
           VCarveClearDefinition.type,
           RestDefinition.type,
           ChamferDefinition.type,
+          EdgeProfileDefinition.type,
           InlayDefinition.type,
           FlatPlugDefinition.type,
           ImageEngraveClearDefinition.type,

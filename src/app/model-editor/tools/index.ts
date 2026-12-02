@@ -17,7 +17,14 @@ export type BitType =
   | 'bull-nose'
   | 'v-bit'
   | 'drill'
-  | 'keyhole';
+  | 'keyhole'
+  | 'roundover'
+  | 'cove'
+  | 'tapered-end-mill'
+  | 'dovetail';
+
+/** Bits that shape an edge as they run along it (see `edge-profile`). */
+export const EDGE_BITS: readonly BitType[] = ['roundover', 'cove'];
 
 /** Bits that cut sideways (everything but a drill). */
 export const SIDE_CUTTING: readonly BitType[] = [
@@ -49,6 +56,10 @@ export const BIT_TYPE_LABELS: Record<BitType, string> = {
   'v-bit': 'v-bit',
   drill: 'drill',
   keyhole: 'keyhole',
+  roundover: 'roundover',
+  cove: 'cove bit',
+  'tapered-end-mill': 'tapered end mill',
+  dovetail: 'dovetail bit',
 };
 
 const hideUnlessBit = (type: BitType) => (field: FormlyFieldConfig) =>
@@ -78,8 +89,20 @@ export type ToolType = {
    * `diameter` is where the taper is widest (usually the shank's).
    */
   tipRadius?: number;
-  /** Tapered ball nose: how far its side leans off the axis (degrees). */
+  /**
+   * Tapered ball nose and tapered end mill: how far its side leans off the
+   * axis (degrees).
+   */
   taperAngle?: number;
+  /**
+   * Roundover: the radius of the round it leaves; cove bit: of the hollow
+   * (mm). Its tip is `diameter` less twice that across.
+   */
+  edgeRadius?: number;
+  /** Dovetail bit: how far its side leans in from the tip (degrees). */
+  dovetailAngle?: number;
+  /** Dovetail bit: how tall its cutting head is (mm). */
+  dovetailHeight?: number;
   /** How many cutting edges it has (2 when not set): for feeds and speeds. */
   flutes?: number;
   /**
@@ -173,12 +196,50 @@ export function numberedToolLabel(
  * tapered ball nose (that's what cuts the surface), else the bit's own.
  */
 export function stepoverDiameter(
-  tool: Pick<Partial<ToolType>, 'bitType' | 'diameter' | 'tipRadius'>,
+  tool: Pick<
+    Partial<ToolType>,
+    'bitType' | 'diameter' | 'tipRadius' | 'tipDiameter'
+  >,
 ): number {
   const diameter = tool.diameter ?? 0;
+  if (tool.bitType === 'tapered-end-mill') {
+    // Its flat tip (a pointed one: the whole bit).
+    const tip = Math.max(0, tool.tipDiameter ?? 0);
+    return tip > 0 ? Math.min(diameter, tip) : diameter;
+  }
   return tool.bitType === 'tapered-ball-nose'
     ? Math.min(diameter, 2 * Math.max(0, tool.tipRadius ?? 0))
     : diameter;
+}
+
+/**
+ * The tool as routing takes it: a tapered end mill is a V-bit with a flat
+ * tip, its V twice the taper (the same shape), so everything a V-bit cuts
+ * it cuts; it keeps its own name for the G-code. Others as they are.
+ */
+export function routingTool<T extends Partial<ToolType>>(tool: T): T {
+  if (tool?.bitType !== 'tapered-end-mill') return tool;
+  return {
+    ...tool,
+    name: tool.name || describeTool(tool),
+    bitType: 'v-bit',
+    vAngle: 2 * Math.max(0, tool.taperAngle ?? 0),
+    tipDiameter: Math.max(0, tool.tipDiameter ?? 0),
+  };
+}
+
+/** The width of a dovetail bit's neck: its tip narrowed up its head. */
+export function dovetailNeck(
+  tool: Pick<
+    Partial<ToolType>,
+    'diameter' | 'dovetailAngle' | 'dovetailHeight'
+  >,
+): number {
+  const lean = Math.tan(((tool.dovetailAngle ?? 0) * Math.PI) / 180);
+  return Math.max(
+    0,
+    (tool.diameter ?? 0) - 2 * Math.max(0, tool.dovetailHeight ?? 0) * lean,
+  );
 }
 
 /** The other tool with the same index as the one `field` belongs to. */
@@ -229,6 +290,28 @@ export function describeTool(tool: Partial<ToolType> | undefined): string {
     case 'ball-nose':
     case 'drill':
       parts.push(BIT_TYPE_LABELS[tool.bitType]);
+      break;
+    case 'roundover':
+    case 'cove':
+      if (tool.edgeRadius) {
+        parts.push(`R${tool.edgeRadius}`);
+      }
+      parts.push(BIT_TYPE_LABELS[tool.bitType]);
+      break;
+    case 'tapered-end-mill':
+      if (tool.taperAngle) {
+        parts.push(`${tool.taperAngle}°`);
+      }
+      parts.push('tapered end mill');
+      if (tool.tipDiameter) {
+        parts.push(`(${tool.tipDiameter} mm tip)`);
+      }
+      break;
+    case 'dovetail':
+      if (tool.dovetailAngle) {
+        parts.push(`${tool.dovetailAngle}°`);
+      }
+      parts.push('dovetail bit');
       break;
     case 'keyhole':
       parts.push('keyhole');
@@ -365,6 +448,10 @@ export const field: FormlyFieldConfig = {
             { value: 'v-bit', label: 'v-bit / chamfer / engraving' },
             { value: 'drill', label: 'drill' },
             { value: 'keyhole', label: 'keyhole (T-slot) cutter' },
+            { value: 'roundover', label: 'roundover (corner rounding)' },
+            { value: 'cove', label: 'cove bit' },
+            { value: 'tapered-end-mill', label: 'tapered end mill' },
+            { value: 'dovetail', label: 'dovetail bit' },
           ],
         },
       },
@@ -378,11 +465,16 @@ export const field: FormlyFieldConfig = {
         },
         expressions: {
           'props.description': (field: FormlyFieldConfig) =>
-            field.model?.bitType === 'tapered-ball-nose'
-              ? 'mm, where the taper is widest (usually the shank’s)'
-              : field.model?.bitType === 'keyhole'
-                ? 'mm, across the head'
-                : undefined,
+            ({
+              'tapered-ball-nose':
+                'mm, where the taper is widest (usually the shank’s)',
+              'tapered-end-mill':
+                'mm, where the taper is widest (usually the shank’s)',
+              keyhole: 'mm, across the head',
+              roundover: 'mm, its widest: across the top of the round',
+              cove: 'mm, its widest: across the top of the hollow',
+              dovetail: 'mm, at its tip (its widest)',
+            })[field.model?.bitType as string],
         },
       },
       {
@@ -426,7 +518,11 @@ export const field: FormlyFieldConfig = {
             'per side, between the bit’s side and its axis (half the included angle)',
           required: true,
         },
-        expressions: { hide: hideUnlessBit('tapered-ball-nose') },
+        expressions: {
+          hide: (field: FormlyFieldConfig) =>
+            hideUnlessBit('tapered-ball-nose')(field) &&
+            hideUnlessBit('tapered-end-mill')(field),
+        },
       },
       {
         key: 'vAngle',
@@ -449,7 +545,75 @@ export const field: FormlyFieldConfig = {
           label: 'tip diameter',
           required: true,
         },
-        expressions: { hide: hideUnlessVBit },
+        expressions: {
+          hide: (field: FormlyFieldConfig) =>
+            hideUnlessVBit(field) && hideUnlessBit('tapered-end-mill')(field),
+          'props.description': (field: FormlyFieldConfig) =>
+            field.model?.bitType === 'tapered-end-mill'
+              ? 'its flat end (0: pointed)'
+              : undefined,
+        },
+      },
+      {
+        key: 'edgeRadius',
+        type: 'number',
+        defaultValue: 3,
+        props: {
+          min: 0,
+          label: 'radius',
+          required: true,
+        },
+        validators: {
+          withinDiameter: {
+            expression: (
+              control: AbstractControl,
+              field: FormlyFieldConfig,
+            ) => {
+              const radius = numberIn(field, control.value);
+              const diameter = numberIn(field, field.model?.diameter);
+              return (
+                radius === undefined ||
+                diameter === undefined ||
+                radius <= diameter / 2 + 1e-9
+              );
+            },
+            message: 'No more than half the diameter',
+          },
+        },
+        expressions: {
+          hide: (field: FormlyFieldConfig) =>
+            !EDGE_BITS.includes(field.model?.bitType),
+          'props.description': (field: FormlyFieldConfig) =>
+            field.model?.bitType === 'cove'
+              ? 'of the hollow it cuts; its tip is the diameter less twice this'
+              : 'of the round it leaves on the edge; its tip is the diameter less twice this',
+        },
+      },
+      {
+        key: 'dovetailAngle',
+        type: 'number',
+        defaultValue: 14,
+        props: {
+          min: 1,
+          max: 45,
+          label: 'dovetail angle',
+          description:
+            'per side, how far its side leans in from the tip (14° for most)',
+          required: true,
+        },
+        expressions: { hide: hideUnlessBit('dovetail') },
+      },
+      {
+        key: 'dovetailHeight',
+        type: 'number',
+        defaultValue: 12,
+        props: {
+          min: 0,
+          label: 'cutting height',
+          description: 'how tall its head is: the deepest it cuts',
+          required: true,
+        },
+        expressions: { hide: hideUnlessBit('dovetail') },
       },
       {
         key: 'cornerRadius',

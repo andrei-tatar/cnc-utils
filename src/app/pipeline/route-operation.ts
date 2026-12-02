@@ -606,6 +606,39 @@ function route({
         rampAngle,
       });
 
+    case 'edge-profile':
+      if (bitType !== 'roundover' && bitType !== 'cove') {
+        return null;
+      }
+      return worker.routeEdgeProfile(shape, {
+        geometry,
+        optimizeTravel,
+        toolSize: diameter,
+        radius: tool.edgeRadius ?? 0,
+        edges: op.profileEdges ?? 'part',
+        depth: op.edgeDepth,
+        passes: op.passes ?? 1,
+        direction: op.direction ?? 'climb',
+        rampAngle,
+      });
+
+    case 'dovetail':
+      if (bitType !== 'dovetail') {
+        return null;
+      }
+      return worker.routeDovetail(shape, {
+        geometry,
+        optimizeTravel,
+        toolSize: diameter,
+        angle: tool.dovetailAngle ?? 0,
+        headHeight: tool.dovetailHeight ?? 0,
+        mode: op.dovetailMode ?? 'groove',
+        depth: op.depth,
+        play: op.dovetailPlay,
+        passes: op.passes ?? 1,
+        direction: op.direction ?? 'climb',
+      });
+
     case 'image-engrave':
       if (bitType !== 'v-bit') {
         return null;
