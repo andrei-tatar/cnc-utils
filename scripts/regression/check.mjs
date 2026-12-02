@@ -5,7 +5,8 @@
 //   node scripts/regression/check.mjs [--ref <ref>] [--fresh] [filter]
 //
 // The baseline is kept between runs (per ref and commit); --fresh records
-// it again. The report (and overlays of what differs) is in out/report/.
+// it again. Only the KEEP_BASELINES most recently recorded are kept (each
+// is a few hundred MB). The report (and overlays of what differs) is in out/report/.
 import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -24,6 +25,8 @@ const option = (name) => {
 const ref = option("--ref") ?? "master";
 const fresh = option("--fresh") !== null;
 const filter = args[0];
+/** How many baselines to keep (the newest recorded). */
+const KEEP_BASELINES = 3;
 
 const git = (...a) =>
   execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
@@ -67,6 +70,7 @@ if (fresh || !fs.existsSync(baseline)) {
   fs.rmSync(baseline, { recursive: true, force: true });
   console.log(`Baseline: ${ref} (${commit.slice(0, 10)})`);
   run("--src", tree, "record", baseline, ...(filter ? [filter] : []));
+  pruneBaselines();
 }
 const current = path.join(out, "current");
 fs.rmSync(current, { recursive: true, force: true });
@@ -78,3 +82,20 @@ console.log("");
 process.exit(
   run("compare", baseline, current, report, ...(filter ? [filter] : [])),
 );
+
+/** Deletes all but the newest KEEP_BASELINES baselines (this one is the newest). */
+function pruneBaselines() {
+  const old = fs
+    .readdirSync(out)
+    .filter((name) => name.startsWith("baseline-"))
+    .map((name) => path.join(out, name))
+    .filter((dir) => dir !== baseline)
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+    .slice(KEEP_BASELINES - 1);
+  for (const dir of old) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  if (old.length) {
+    console.log(`Deleted ${old.length} older baseline(s)`);
+  }
+}

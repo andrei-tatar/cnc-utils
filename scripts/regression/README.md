@@ -14,7 +14,8 @@ npm run regression:check -- --fresh      # record the baseline again
 
 The report is `out/report/report.md`, with an SVG overlay for each check
 that fails (baseline blue, now red). Everything under `out/` is ignored by
-git.
+git. A baseline is kept per commit of the ref; recording one deletes all but
+the three newest (`KEEP_BASELINES` in `check.mjs`: each is a few hundred MB).
 
 ## What runs
 
