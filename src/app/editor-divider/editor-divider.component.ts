@@ -56,7 +56,7 @@ import {
       outline: none;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EditorDividerComponent {
   readonly DEFAULT_EDITOR_WIDTH = DEFAULT_EDITOR_WIDTH;

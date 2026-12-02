@@ -15,7 +15,7 @@ import { filter } from 'rxjs';
  */
 @Component({
   selector: 'app-update-notice',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ready()) {
       <div class="toast show notice" role="status">

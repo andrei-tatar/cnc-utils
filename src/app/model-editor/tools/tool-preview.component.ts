@@ -61,7 +61,7 @@ const mm = (value: number) => String(Math.round(value * 1000) / 1000);
  */
 @Component({
   selector: 'app-tool-preview',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
       display: block;

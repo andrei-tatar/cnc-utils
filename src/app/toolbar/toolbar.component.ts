@@ -1076,7 +1076,7 @@ export type JobAction = {
       color: var(--bs-secondary-color);
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolbarComponent implements AfterViewInit, OnDestroy {
   /** The template projects (`templates/index.json`); fetched once. */

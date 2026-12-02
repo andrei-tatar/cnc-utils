@@ -304,7 +304,7 @@ type Lines = { first: number; last: number };
       }
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GcodeViewComponent implements OnDestroy {
   readonly DEFAULT_GCODE_WIDTH = DEFAULT_GCODE_WIDTH;

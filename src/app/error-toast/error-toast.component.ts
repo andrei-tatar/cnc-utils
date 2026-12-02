@@ -31,7 +31,7 @@ const ANNOUNCE_AFTER = 100;
  */
 @Component({
   selector: 'app-error-toast',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- What's said to screen readers, once per toast (not the toasts
          themselves, which would be read again as they change). -->
