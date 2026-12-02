@@ -1,7 +1,13 @@
 import { GCodeBuilder } from '../cam/gcode-builder';
 import { CamShape } from '../cam/types';
 import { pack, transferables, unpack } from './codec';
-import { hashValue } from './result-cache';
+import {
+  cachedResult,
+  hashValue,
+  openCache,
+  prune,
+  storeResult,
+} from './result-cache';
 
 const shape: CamShape = {
   sourceShapeId: 's1',
@@ -74,13 +80,17 @@ describe('codec', () => {
 });
 
 describe('hashValue', () => {
-  it('ignores key order', () => {
-    expect(hashValue({ a: 1, b: [2, 'x'] }, 'v')).toEqual(
-      hashValue({ b: [2, 'x'], a: 1 }, 'v'),
+  it('ignores key order', async () => {
+    expect(await hashValue({ a: 1, b: [2, 'x'] }, 'v')).toEqual(
+      await hashValue({ b: [2, 'x'], a: 1 }, 'v'),
     );
   });
 
-  it('tells apart small differences', () => {
+  it('is a SHA-256 digest', async () => {
+    expect(await hashValue('x', 'v')).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('tells apart small differences', async () => {
     const base = pack([shape]);
     const moved = pack([
       {
@@ -88,17 +98,37 @@ describe('hashValue', () => {
         polygons: [{ ...shape.polygons[0], vertices: [{ x: 0, y: 1e-9 }] }],
       },
     ]);
-    const hashes = new Set([
-      hashValue(base, 'v'),
-      hashValue(moved, 'v'),
-      hashValue(base, 'w'),
-      hashValue({ a: 1 }, 'v'),
-      hashValue({ a: '1' }, 'v'),
-      hashValue([1, 2], 'v'),
-      hashValue([2, 1], 'v'),
-      hashValue('ab', 'v'),
-      hashValue('ba', 'v'),
-    ]);
-    expect(hashes.size).toBe(9);
+    const hashes = new Set(
+      await Promise.all([
+        hashValue(base, 'v'),
+        hashValue(moved, 'v'),
+        hashValue(base, 'w'),
+        hashValue({ a: 1 }, 'v'),
+        hashValue({ a: '1' }, 'v'),
+        hashValue([1, 2], 'v'),
+        hashValue([2, 1], 'v'),
+        hashValue('ab', 'v'),
+        hashValue('ba', 'v'),
+        hashValue(new Uint8Array([1, 2, 3]), 'v'),
+        hashValue(new Uint8Array([1, 2, 3, 0]), 'v'),
+        hashValue(new Float32Array([1, 2]), 'v'),
+      ]),
+    );
+    expect(hashes.size).toBe(12);
+  });
+});
+
+describe('the result cache', () => {
+  it('hands back what was stored, by its key', async () => {
+    const database = await openCache();
+    expect(database).not.toBeNull();
+    const key = (await hashValue(['job', Math.random()], 'spec'))!;
+    const value = { points: new Float32Array([1, 2, 3]), name: 'x' };
+    storeResult(database!, key, value);
+    // (Stored without waiting: give it a moment.)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await cachedResult(database!, key)).toEqual(value);
+    expect(await cachedResult(database!, key + 'x')).toBeUndefined();
+    await expectAsync(prune(database!)).toBeResolved();
   });
 });

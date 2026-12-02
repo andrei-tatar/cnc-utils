@@ -1,3 +1,4 @@
+import { shapesInLoops } from '../model-editor/shapes/describe';
 import {
   BehaviorSubject,
   combineLatest,
@@ -88,37 +89,46 @@ export function generateShapesFromModel(
 ): ShapeResults {
   const geometry$ = geometrySettings(model$);
   const entries$: Observable<ShapeEntry[]> = model$.pipe(
-    scan(
-      (ctx, { shapes, textStyles }) =>
-        shapes.map((shape) => {
-          // A text shape set in a style takes its settings here, so only
-          // the shapes set in a style change with it.
-          const {
-            id: shapeId,
-            transforms: shapeTransforms,
-            expanded: _,
-            name: __,
-            hidden: ___,
-            clamp: ____,
-            ...shapeParameters
-          } = withTextStyle(shape, textStyles);
-          const existing = ctx.find((e) => e.shapeId === shapeId);
-          if (existing) {
-            existing.shapeParameters$.next(shapeParameters);
-            existing.shapeTransforms$.next(shapeTransforms);
-            return existing;
-          }
-          return createShapeEntry(
-            shapeId,
-            shapeParameters,
-            shapeTransforms,
-            entries$,
-            geometry$,
-            working$,
-          );
-        }),
-      [] as ShapeEntry[],
-    ),
+    scan((ctx, { shapes, textStyles }) => {
+      // A shape made from itself would wait on itself forever (and every
+      // shape with it): it's made empty instead (the job checks say so).
+      const looping = shapesInLoops(shapes);
+      return shapes.map((shape) => {
+        // A text shape set in a style takes its settings here, so only
+        // the shapes set in a style change with it.
+        const {
+          id: shapeId,
+          transforms: shapeTransforms,
+          expanded: _,
+          name: __,
+          hidden: ___,
+          clamp: ____,
+          clampHeight: _____,
+          ...ownParameters
+        } = withTextStyle(shape, textStyles) as typeof shape & {
+          clampHeight?: unknown;
+        };
+        const shapeParameters = (
+          looping.has(shapeId)
+            ? { ...ownParameters, loop: true }
+            : ownParameters
+        ) as ShapeParameters;
+        const existing = ctx.find((e) => e.shapeId === shapeId);
+        if (existing) {
+          existing.shapeParameters$.next(shapeParameters);
+          existing.shapeTransforms$.next(shapeTransforms);
+          return existing;
+        }
+        return createShapeEntry(
+          shapeId,
+          shapeParameters,
+          shapeTransforms,
+          entries$,
+          geometry$,
+          working$,
+        );
+      });
+    }, [] as ShapeEntry[]),
     share({
       connector: () => new ReplaySubject(1),
     }),
@@ -253,6 +263,10 @@ function resolveShape(
   geometry: GeometrySettings,
   entries$: Observable<ShapeEntry[]>,
 ): Observable<CamShape[]> {
+  // In a loop (see `shapesInLoops`): nothing, without asking the others.
+  if ((t as { loop?: boolean }).loop) {
+    return of([]);
+  }
   switch (t.type) {
     case 'boolean': {
       const operands = t.operands ?? [];

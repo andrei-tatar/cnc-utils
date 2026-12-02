@@ -21,7 +21,7 @@ import {
   describeOperation,
 } from '../model-editor/operations/describe';
 import { depthPerStep } from '../model-editor/operations/depth-steps';
-import { shapeLabel } from '../model-editor/shapes/describe';
+import { shapeLabel, shapesInLoops } from '../model-editor/shapes/describe';
 import { numberedToolLabel } from '../model-editor/tools';
 import type { Unresolved } from '../model-editor/variables/resolve';
 import { failureList, type OperationFailure } from './failed-operations';
@@ -175,7 +175,19 @@ export function jobChecks(
       operationId: op.id,
     }));
 
+  // Shapes made from themselves (through others): left empty.
+  const loops: JobWarning[] = [...shapesInLoops(model.shapes ?? [])].map(
+    (id) => ({
+      level: 'warning' as const,
+      text: `${shapeLabel(
+        model.shapes.find((s) => s.id === id),
+        model.shapes,
+      )}: it's made from itself (through the shapes it uses), so it's left empty: pick another shape in it`,
+    }),
+  );
+
   return [
+    ...loops,
     ...turnedWrong,
     ...holderNote,
     ...cycles,

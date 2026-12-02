@@ -428,5 +428,8 @@
   },
   "template-rotary-wrapped-text": {
     "warnings": "New note on every job with the stock on a rotary axis: moves are checked against the chuck once its size is set in the stock settings (none of these set it)."
+  },
+  "shape-copy-loop": {
+    "runs": "Master waits on the loop forever (every shape with it) and times out; the loop's shapes are now left empty with a warning, and the rest is made and cut."
   }
 }

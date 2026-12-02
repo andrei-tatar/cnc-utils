@@ -21,6 +21,27 @@ const KEEP_IDLE_FOR = 5 * 60 * 1000;
  * that it's terminated. Most jobs are short, and starting a worker isn't.
  */
 const CANCEL_GRACE = 1500;
+/** How long a job may take before it's stopped (ms). */
+const TIME_LIMIT = 5 * 60 * 1000;
+/** Carving reliefs and simulating can take far longer. */
+const LONG_TIME_LIMIT = 30 * 60 * 1000;
+
+function timeLimit(work: string): number {
+  return /relief|simulate|SolidUnder|rotary/i.test(work)
+    ? LONG_TIME_LIMIT
+    : TIME_LIMIT;
+}
+
+/** A job that ran past its time limit (see `timeLimit`). */
+export class JobTimeoutError extends Error {
+  override name = 'JobTimeoutError';
+  constructor(limit: number) {
+    super(
+      `it took over ${Math.round(limit / 60_000)} minutes, so it was stopped`,
+    );
+  }
+}
+
 /** Workers, including ones finishing cancelled jobs, never exceed this. */
 const MAX_TOTAL_WORKERS = MAX_WORKERS * 2;
 
@@ -102,6 +123,14 @@ class PooledWorker {
       args: job.args,
       cache: !isDevMode(),
     } satisfies MessageToWorker);
+    // A job that never ends (a geometry bug on an odd shape) would keep
+    // everything waiting on it: past its time it's stopped, as failed.
+    const limit = timeLimit(job.work);
+    this.timer = setTimeout(() => {
+      if (this.job !== job) return;
+      this.terminate();
+      job.settle({ kind: 'E', error: new JobTimeoutError(limit) });
+    }, limit);
   }
 
   /** Stop waiting for the job; terminate if it doesn't finish soon. */

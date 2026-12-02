@@ -104,6 +104,20 @@ export default [
       ],
     }),
   },
+  {
+    name: 'shape-copy-loop',
+    covers:
+      'copies that refer to each other in a loop (only possible from a file or an assistant): left empty with a warning, while a shape beside them is still made and cut',
+    model: project({
+      shapes: [
+        shape('loop-a', { type: 'copy', copyOfId: 'loop-b' }),
+        shape('loop-b', { type: 'copy', copyOfId: 'loop-a' }),
+        shape('plain', rect(40, 20)),
+      ],
+      tools: [endMill6],
+      operations: [profile('op-plain', 'plain'), profile('op-loop', 'loop-a')],
+    }),
+  },
   booleanFixture('union'),
   booleanFixture('difference'),
   booleanFixture('intersection'),

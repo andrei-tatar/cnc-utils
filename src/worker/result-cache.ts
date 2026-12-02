@@ -46,6 +46,9 @@ export function openCache(): Promise<IDBDatabase | null> {
           database.close();
           db = null;
         };
+        // Once per worker: what earlier visits left over the limits (a
+        // store that failed for the quota never got to prune).
+        prune(database).catch(() => {});
         resolve(database);
       };
       // Private windows and blocked storage: just don't cache.
@@ -108,14 +111,15 @@ export function storeResult(
         }
         return undefined;
       })
-      .catch(() => {});
+      // Full (the quota): make room for the next one.
+      .catch(() => prune(database).catch(() => {}));
   } catch {
-    // Quota or a closed database: the result simply isn't kept.
+    // A closed database: the result simply isn't kept.
   }
 }
 
 /** Drop the least recently used results beyond the size and count limits. */
-async function prune(database: IDBDatabase) {
+export async function prune(database: IDBDatabase) {
   const all = (await asPromise(
     database.transaction(META).objectStore(META).index('used').getAll(),
   )) as Meta[];
@@ -167,40 +171,47 @@ function done(tx: IDBTransaction): Promise<void> {
 }
 
 /**
- * A 128-bit hash of `value` (as `pack` leaves it). Objects hash by sorted
- * keys, so the same settings hash the same whatever order they were set
- * in; typed arrays hash by their bytes.
+ * A SHA-256 hash of `value` (as `pack` leaves it), hex, or null where the
+ * browser has no `crypto.subtle` (then nothing is cached). Objects hash by
+ * sorted keys, so the same settings hash the same whatever order they were
+ * set in; typed arrays hash by their bytes.
  */
-export function hashValue(value: unknown, seed: string): string {
-  const h = new Hasher();
-  h.string(seed);
-  h.value(value);
-  return h.digest();
+export async function hashValue(
+  value: unknown,
+  seed: string,
+): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
+  const w = new Words();
+  w.string(seed);
+  w.value(value);
+  const digest = await crypto.subtle.digest('SHA-256', w.bytes());
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-const C1 = [0xcc9e2d51, 0x239b961b, 0xab0e9789, 0x38b34ae5];
-const C2 = [0x1b873593, 0x85ebca6b, 0xc2b2ae35, 0xa1e38b93];
-const R1 = [15, 16, 17, 18];
-
-/** Four differently seeded 32-bit lanes (MurmurHash3-style mixing). */
-class Hasher {
-  private lanes = new Uint32Array([
-    0x9747b28c, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f,
-  ]);
+/** `value` written out as 32-bit words, each kind tagged, for hashing. */
+class Words {
+  private buffer = new Uint32Array(new ArrayBuffer(4096));
+  private length = 0;
   private scratch = new DataView(new ArrayBuffer(8));
 
+  bytes(): Uint8Array<ArrayBuffer> {
+    return new Uint8Array(this.buffer.buffer, 0, this.length * 4);
+  }
+
+  private room(count: number) {
+    if (this.length + count <= this.buffer.length) return;
+    let size = this.buffer.length * 2;
+    while (size < this.length + count) size *= 2;
+    const grown = new Uint32Array(new ArrayBuffer(size * 4));
+    grown.set(this.buffer.subarray(0, this.length));
+    this.buffer = grown;
+  }
+
   word(w: number) {
-    const lanes = this.lanes;
-    for (let i = 0; i < 4; i++) {
-      let k = Math.imul(w, C1[i]);
-      k = (k << R1[i]) | (k >>> (32 - R1[i]));
-      k = Math.imul(k, C2[i]);
-      // Each lane also takes in its neighbour, so the four make one
-      // 128-bit state rather than four copies of the same 32-bit hash.
-      let h = lanes[i] ^ k ^ (lanes[(i + 3) & 3] >>> 7);
-      h = (h << 13) | (h >>> 19);
-      lanes[i] = Math.imul(h, 5) + 0xe6546b64;
-    }
+    this.room(1);
+    this.buffer[this.length++] = w >>> 0;
   }
 
   tag(t: number) {
@@ -216,8 +227,10 @@ class Hasher {
   string(s: string) {
     this.tag(1);
     this.word(s.length);
+    this.room((s.length + 1) >> 1);
     for (let i = 0; i < s.length; i += 2) {
-      this.word(s.charCodeAt(i) | (s.charCodeAt(i + 1) << 16));
+      this.buffer[this.length++] =
+        (s.charCodeAt(i) | (s.charCodeAt(i + 1) << 16)) >>> 0;
     }
   }
 
@@ -239,22 +252,11 @@ class Hasher {
       this.string(v.constructor.name);
       const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
       this.word(bytes.length);
-      const whole = bytes.length >> 2;
-      // Aligned: read 32-bit words directly.
-      if (v.byteOffset % 4 === 0) {
-        const words = new Uint32Array(v.buffer, v.byteOffset, whole);
-        for (let i = 0; i < whole; i++) this.word(words[i]);
-      } else {
-        for (let i = 0; i < whole * 4; i += 4) {
-          this.word(
-            bytes[i] |
-              (bytes[i + 1] << 8) |
-              (bytes[i + 2] << 16) |
-              (bytes[i + 3] << 24),
-          );
-        }
-      }
-      for (let i = whole * 4; i < bytes.length; i++) this.word(bytes[i]);
+      const words = (bytes.length + 3) >> 2;
+      this.room(words);
+      // As bytes into the words (the last one padded with zeros).
+      new Uint8Array(this.buffer.buffer, this.length * 4, words * 4).set(bytes);
+      this.length += words;
       return;
     }
     if (Array.isArray(v)) {
@@ -278,21 +280,5 @@ class Hasher {
     }
     // Functions and symbols don't cross to the worker.
     this.tag(10);
-  }
-
-  digest(): string {
-    // Finalize each lane (fmix32), mixing in the others.
-    const lanes = this.lanes;
-    let out = '';
-    for (let i = 0; i < 4; i++) {
-      let h = lanes[i] ^ lanes[(i + 1) % 4];
-      h ^= h >>> 16;
-      h = Math.imul(h, 0x85ebca6b);
-      h ^= h >>> 13;
-      h = Math.imul(h, 0xc2b2ae35);
-      h ^= h >>> 16;
-      out += (h >>> 0).toString(16).padStart(8, '0');
-    }
-    return out;
   }
 }

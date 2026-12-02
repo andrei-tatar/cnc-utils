@@ -44,6 +44,7 @@ import {
 import { FlipFrame, flipFrame, flipShapes } from './flip';
 import { tabsNear, tabsOf } from '../../cam/tabs';
 import worker, { StoppedError } from '../../worker';
+import { deepEqual } from '../../util';
 import { ModelType } from '../model-editor/model';
 import { describeOperation } from '../model-editor/operations/describe';
 import { geometrySettings } from './geometry-settings';
@@ -535,6 +536,12 @@ function createOperationEntry(
     ),
     shareLatest(),
   );
+  /**
+   * An input as it changes: compared by value (`deepEqual`), not as JSON —
+   * an image engraving's or a relief's picture is megabytes of data URL,
+   * the same string while it's unchanged, which compares at once.
+   */
+  const sameInputs = <T>() => distinctUntilChanged<T>(deepEqual);
   // Routed for the stock turned to `angle`: only what turns with the stock
   // is told the angle (anything else is the same routing at every one).
   const routedAt = (angle: number) => {
@@ -566,16 +573,16 @@ function createOperationEntry(
             : null,
         ),
       ),
-      op: input('operationParameters').pipe(distinctJson()),
-      tool: input('toolParameters').pipe(distinctJson()),
-      source: input('source').pipe(distinctJson()),
-      plug: input('plug').pipe(distinctJson()),
-      rest: input('rest').pipe(distinctJson()),
-      flatPlug: input('flatPlug').pipe(distinctJson()),
-      imageEngrave: input('imageEngrave').pipe(distinctJson()),
-      relief: input('relief').pipe(distinctJson()),
-      dowels: input('dowels').pipe(distinctJson()),
-      clearings: input('clearings').pipe(distinctJson()),
+      op: input('operationParameters').pipe(sameInputs()),
+      tool: input('toolParameters').pipe(sameInputs()),
+      source: input('source').pipe(sameInputs()),
+      plug: input('plug').pipe(sameInputs()),
+      rest: input('rest').pipe(sameInputs()),
+      flatPlug: input('flatPlug').pipe(sameInputs()),
+      imageEngrave: input('imageEngrave').pipe(sameInputs()),
+      relief: input('relief').pipe(sameInputs()),
+      dowels: input('dowels').pipe(sameInputs()),
+      clearings: input('clearings').pipe(sameInputs()),
       geometry: geometry$,
       optimizeTravel: optimizeTravel$,
     }).pipe(

@@ -28,7 +28,9 @@ addEventListener('message', async ({ data }: MessageEvent<MessageToWorker>) => {
 
     // The worker's own URL changes with its code, so results from another
     // build are never reused.
-    const key = cache ? hashValue([name, args], self.location.href) : null;
+    const key = cache
+      ? await hashValue([name, args], self.location.href)
+      : null;
     const database = key ? await openCache() : null;
     if (key && database) {
       const hit = await cachedResult(database, key);

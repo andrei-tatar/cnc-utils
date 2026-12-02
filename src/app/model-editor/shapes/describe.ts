@@ -167,3 +167,20 @@ export function dependsOn(fromId: string, id: string, shapes: any[]): boolean {
   }
   return false;
 }
+
+/**
+ * The shapes that take their geometry from themselves, through others (a
+ * copy of a copy of itself): the editor refuses such loops, but a project
+ * from a file, a link or an assistant can hold one.
+ */
+export function shapesInLoops(shapes: any[]): Set<string> {
+  return new Set(
+    shapes
+      .filter((shape) =>
+        shapeSources(shape).some(
+          (source) => source && dependsOn(source, shape.id, shapes),
+        ),
+      )
+      .map((shape) => shape.id),
+  );
+}
