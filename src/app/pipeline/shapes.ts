@@ -433,14 +433,14 @@ function applyTransforms(
       let input$ = shape$;
 
       const watch: Observable<never>[] = [];
-      for (let i = 0; i < all.length; i++) {
+      for (const entry of all) {
         watch.push(
           input$.pipe(
-            tap((v) => all[i].input.next(v)),
+            tap((v) => entry.input.next(v)),
             ignoreElements(),
           ),
         );
-        input$ = all[i].output$;
+        input$ = entry.output$;
       }
       return merge(input$, ...watch);
     }),

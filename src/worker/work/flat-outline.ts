@@ -60,8 +60,8 @@ export async function flatOutline(
 
   // Across the passes: the shapes' extent, arcs included.
   const extent = polygonsBounds(input.flatMap((i) => i.polygons));
-  let minNormal = normalAxis === 'x' ? extent.minX : extent.minY;
-  let maxNormal = normalAxis === 'x' ? extent.maxX : extent.maxY;
+  const minNormal = normalAxis === 'x' ? extent.minX : extent.minY;
+  const maxNormal = normalAxis === 'x' ? extent.maxX : extent.maxY;
 
   const idealStepSize = options.toolSize * options.toolEngagement;
   let normalStepSize = idealStepSize;

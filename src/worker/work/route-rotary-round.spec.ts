@@ -1,4 +1,3 @@
-import { GCodeBuilder } from '../../cam/gcode-builder';
 import { DEFAULT_GCODE_OPTIONS } from '../../cam/gcode-options';
 import { Rotary, wrapRadius } from '../../cam/rotary';
 import {

@@ -70,6 +70,8 @@ import {
     <div class="modal-header">
       <h2 class="modal-title" id="expression-title">{{ title }}</h2>
     </div>
+    <!-- Ctrl+Enter anywhere in it is a shortcut for its button. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
     <div
       class="modal-body"
       (keydown.control.enter)="apply()"

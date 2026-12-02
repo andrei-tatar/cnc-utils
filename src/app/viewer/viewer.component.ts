@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  inject,
   EventEmitter,
   HostListener,
   Input,
@@ -1086,16 +1087,16 @@ export class ViewerComponent implements OnInit, OnDestroy {
   private depthScale = colorScale(this.DARK_PALETTE.depthStops);
   private feedScale = colorScale(this.DARK_PALETTE.feedStops);
 
-  constructor(private host: ElementRef) {}
+  private readonly host = inject(ElementRef);
 
   ngOnInit(): void {
-    var scene = new Scene();
+    const scene = new Scene();
 
     const frustumSize = 1500;
     this.camera = new OrthographicCamera();
     this.camera.up.set(0, 0, 1);
 
-    var renderer = new WebGLRenderer({
+    const renderer = new WebGLRenderer({
       antialias: true,
       canvas: this.canvas.nativeElement,
     });

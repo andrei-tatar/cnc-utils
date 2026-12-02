@@ -54,7 +54,7 @@ export async function sharedProject(data: string): Promise<ModelType> {
     stored = await loadModelFromMetadata(padded);
   } catch (error) {
     if (error instanceof ProjectTooBigError) throw error;
-    throw new Error('the link is cut short or damaged');
+    throw new Error('the link is cut short or damaged', { cause: error });
   }
   if (!stored || typeof stored !== 'object') {
     throw new Error('the link holds no project');

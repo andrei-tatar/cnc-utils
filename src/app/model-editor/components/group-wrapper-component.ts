@@ -65,8 +65,11 @@ import { FieldWrapper, FormlyFieldConfig } from '@ngx-formly/core';
         class="group_header"
         [class.toggle]="props['collapsible']"
         [attr.role]="props['collapsible'] ? 'button' : null"
+        [attr.tabindex]="props['collapsible'] ? 0 : null"
         [attr.aria-expanded]="props['collapsible'] ? open : null"
         (click)="toggle()"
+        (keydown.enter)="onToggleKey($event)"
+        (keydown.space)="onToggleKey($event)"
       >
         @if (props['collapsible']) {
           <span class="chevron" [class.open]="open">›</span>
@@ -103,6 +106,15 @@ export class GroupWrapperComponent extends FieldWrapper implements OnInit {
           ? !!child.formControl?.invalid
           : this.invalid(child)),
     );
+  }
+
+  /** Enter or Space on the header (collapsible groups only). */
+  onToggleKey(event: Event) {
+    if (!this.props['collapsible'] || event.target !== event.currentTarget) {
+      return;
+    }
+    event.preventDefault();
+    this.toggle();
   }
 
   toggle() {

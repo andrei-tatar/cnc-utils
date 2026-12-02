@@ -298,6 +298,14 @@ function previewFamily(id: string, weight: number, style: string) {
             [value]="query"
             (input)="setQuery($any($event.target).value)"
             (keydown)="onKeydown($event)"
+            role="combobox"
+            aria-label="Search Google Fonts"
+            aria-autocomplete="list"
+            [attr.aria-controls]="id + '-fonts'"
+            aria-expanded="true"
+            [attr.aria-activedescendant]="
+              results?.length ? id + '-font-' + highlighted : null
+            "
           />
           <div class="categories">
             @for (c of categories; track c.value) {
@@ -327,11 +335,21 @@ function previewFamily(id: string, weight: number, style: string) {
         } @else if (!fonts) {
           <div class="status">Loading Google Fonts…</div>
         } @else {
-          <ul class="results" #resultList role="listbox">
+          <ul
+            class="results"
+            #resultList
+            role="listbox"
+            [id]="id + '-fonts'"
+            aria-label="Fonts"
+          >
             @for (font of results; track font.id; let i = $index) {
+              <!-- Picked from the keyboard in the search box, which says
+                   which one is highlighted (aria-activedescendant). -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <li
                 class="result"
                 role="option"
+                [id]="id + '-font-' + i"
                 [attr.data-font-id]="font.id"
                 [attr.aria-selected]="font.id === value?.id"
                 [class.selected]="font.id === value?.id"
@@ -481,9 +499,9 @@ export class FontTypeComponent
         0,
         Math.min(this.results.length - 1, this.highlighted + delta),
       );
-      this.resultsList?.nativeElement
-        .querySelectorAll('.result')
-        [this.highlighted]?.scrollIntoView({ block: 'nearest' });
+      const results =
+        this.resultsList?.nativeElement.querySelectorAll('.result');
+      results?.[this.highlighted]?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const font = this.results[this.highlighted];

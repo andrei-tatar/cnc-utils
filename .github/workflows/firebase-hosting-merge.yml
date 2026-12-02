@@ -18,6 +18,7 @@ jobs:
       # The lockfile as it is: what was tested is what's deployed.
       - run: npm ci
       - run: npx prettier --check .
+      - run: npm run lint
       # Ubuntu 24.04 keeps Chrome's sandbox from starting without this.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm test -- --watch=false --browsers=ChromeHeadless

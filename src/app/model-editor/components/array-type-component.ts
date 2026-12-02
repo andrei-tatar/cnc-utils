@@ -629,7 +629,10 @@ export const FILTER_FROM = 8;
           class="list_header"
           [class.list_header--toggle]="foldable && !collapsible"
           (click)="foldable && toggleCollapsed()"
+          (keydown.enter)="foldable && onToggleKey($event)"
+          (keydown.space)="foldable && onToggleKey($event)"
           [attr.role]="foldable ? 'button' : null"
+          [attr.tabindex]="foldable ? 0 : null"
           [attr.aria-expanded]="foldable ? !collapsed : null"
         >
           @if (foldable) {
@@ -834,6 +837,9 @@ export const FILTER_FROM = 8;
                   "
                   (keydown)="onHeaderKey($event, $index, field.model.id)"
                 >
+                  <!-- The click only keeps the item from opening (Alt+↑ / ↓ on
+                       the header moves it from the keyboard). -->
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
                   <span
                     class="drag-handle"
                     cdkDragHandle
@@ -1473,6 +1479,13 @@ export class ArrayTypeComponent
     return type && type !== this.ownName(model) ? type : null;
   }
 
+  /** Enter or Space on the header itself (not one of its buttons). */
+  onToggleKey(event: Event) {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.toggleCollapsed();
+  }
+
   toggleCollapsed() {
     this.collapsed = !this.collapsed;
     if (!this.collapsible) return;
@@ -1712,7 +1725,7 @@ export class ArrayTypeComponent
 
   toggleExpanded(index: number) {
     this.collapseAllItems(index);
-    const expandedControl = this.formControl.controls[index]?.get('expanded')!;
+    const expandedControl = this.formControl.controls[index]?.get('expanded');
     expandedControl?.setValue(!expandedControl.value);
   }
 

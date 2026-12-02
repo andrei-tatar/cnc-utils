@@ -6,7 +6,6 @@ import {
 } from '../../cam/geometry';
 import { Bounds, polygonPoints, polygonsBounds } from '../../cam/arcs';
 import {
-  Brightness,
   EngraveRun,
   engraveRuns,
   ImageLayout,

@@ -21,7 +21,12 @@ addEventListener('message', async ({ data }: MessageEvent<MessageToWorker>) => {
   const { id, work: name, args, cache } = data;
 
   try {
-    const found = (work as Record<string, Function>)[name];
+    const found = (
+      work as unknown as Record<
+        string,
+        (...args: unknown[]) => ReturnType<typeof defer>
+      >
+    )[name];
     if (!found) {
       throw new Error(`no contract registration found for ${name}`);
     }
@@ -42,7 +47,7 @@ addEventListener('message', async ({ data }: MessageEvent<MessageToWorker>) => {
 
     const started = performance.now();
     const values = await lastValueFrom(
-      defer(() => found.apply(null, unpack(args) as unknown[])).pipe(
+      defer(() => found(...(unpack(args) as unknown[]))).pipe(
         take(1),
         toArray(),
       ),

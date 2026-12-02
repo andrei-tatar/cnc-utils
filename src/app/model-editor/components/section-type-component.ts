@@ -102,8 +102,11 @@ import {
       <div
         class="section_header"
         role="button"
+        tabindex="0"
         [attr.aria-expanded]="!collapsed"
         (click)="toggle()"
+        (keydown.enter)="onToggleKey($event)"
+        (keydown.space)="onToggleKey($event)"
       >
         <span class="chevron" [class.open]="!collapsed"
           ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -129,6 +132,13 @@ export class SectionTypeComponent extends FieldType implements OnInit {
 
   ngOnInit() {
     this.collapsed = readCollapsedSections().includes(this.storageKey);
+  }
+
+  /** Enter or Space on the header itself (not something inside it). */
+  onToggleKey(event: Event) {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.toggle();
   }
 
   toggle() {

@@ -1390,7 +1390,9 @@ function reportingErrors(tool: ModelContextTool): ModelContextTool {
         return await tool.execute(input ?? {}, options);
       } catch (error) {
         console.warn(`[webmcp] ${tool.name}`, error);
-        throw new Error((error as Error)?.message ?? String(error));
+        throw new Error((error as Error)?.message ?? String(error), {
+          cause: error,
+        });
       }
     },
   };

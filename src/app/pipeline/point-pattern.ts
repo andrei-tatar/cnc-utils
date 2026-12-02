@@ -17,7 +17,7 @@ import { hingeCupPolygons } from '../../cam/hinge-cup';
 export function pointPattern(
   t: PointsParameters,
   shapeId: string,
-  geometry: GeometrySettings,
+  _geometry: GeometrySettings,
 ): CamShape[] {
   const points =
     t.pointsMode === 'list'
@@ -45,7 +45,7 @@ export function pointPattern(
 export function hingeCup(
   t: HingeCupParameters,
   shapeId: string,
-  geometry: GeometrySettings,
+  _geometry: GeometrySettings,
 ): CamShape[] {
   const system =
     t.hingeSystem === 'custom' ? null : HINGE_SYSTEMS[t.hingeSystem];

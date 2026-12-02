@@ -59,11 +59,11 @@ export class CubePreviewComponent implements OnInit {
   controls!: OrbitControls;
 
   ngOnInit(): void {
-    let cubeCameraDistance = 1.75;
+    const cubeCameraDistance = 1.75;
 
-    let cubeScene = new Scene();
-    let cubeCamera = new OrthographicCamera();
-    let cubeRenderer = new WebGLRenderer({
+    const cubeScene = new Scene();
+    const cubeCamera = new OrthographicCamera();
+    const cubeRenderer = new WebGLRenderer({
       alpha: true,
       antialias: true,
       preserveDrawingBuffer: true,
@@ -93,34 +93,34 @@ export class CubePreviewComponent implements OnInit {
 
     const updateCubeCamera = () => {
       cubeCamera.rotation.copy(this.camera.rotation);
-      let dir = this.camera.position
+      const dir = this.camera.position
         .clone()
         .sub(this.controls.target)
         .normalize();
       cubeCamera.position.copy(dir.multiplyScalar(cubeCameraDistance));
     };
 
-    let materials: MeshBasicMaterial[] = [];
-    let texts = ['RIGHT', 'LEFT', 'BACK', 'FRONT', 'TOP', 'BOTTOM'];
+    const materials: MeshBasicMaterial[] = [];
+    const texts = ['RIGHT', 'LEFT', 'BACK', 'FRONT', 'TOP', 'BOTTOM'];
 
-    let textureLoader = new TextureLoader();
-    let canvas = document.createElement('canvas');
-    let ctx = canvas.getContext('2d')!;
+    const textureLoader = new TextureLoader();
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d')!;
 
-    let size = 64;
+    const size = 64;
     canvas.width = size;
     canvas.height = size;
 
-    for (let i = 0; i < texts.length; i++) {
+    for (const _ of texts) {
       materials.push(new MeshBasicMaterial());
     }
 
     // Draws the faces in the theme's colours.
     this.paint = (dark) => {
-      let mainColor = dark ? '#333' : '#cfd5de';
-      let otherColor = dark ? '#111' : '#a3adbb';
+      const mainColor = dark ? '#333' : '#cfd5de';
+      const otherColor = dark ? '#111' : '#a3adbb';
 
-      let bg = ctx.createLinearGradient(0, 0, 0, size);
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
       bg.addColorStop(0, mainColor);
       bg.addColorStop(1, otherColor);
 
@@ -180,53 +180,53 @@ export class CubePreviewComponent implements OnInit {
 
     const planes: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
 
-    let planeMaterial = new MeshBasicMaterial({
+    const planeMaterial = new MeshBasicMaterial({
       side: DoubleSide,
       color: 0x00c0ff,
       transparent: true,
       opacity: 0,
       depthTest: false,
     });
-    let planeSize = 0.7;
-    let planeGeometry = new PlaneGeometry(planeSize, planeSize);
+    const planeSize = 0.7;
+    const planeGeometry = new PlaneGeometry(planeSize, planeSize);
 
-    let a = 0.51;
+    const a = 0.51;
 
-    let plane1 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane1 = new Mesh(planeGeometry, planeMaterial.clone());
     plane1.position.z = a;
     cubeScene.add(plane1);
     planes.push(plane1);
 
-    let plane2 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane2 = new Mesh(planeGeometry, planeMaterial.clone());
     plane2.position.z = -a;
     cubeScene.add(plane2);
     planes.push(plane2);
 
-    let plane3 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane3 = new Mesh(planeGeometry, planeMaterial.clone());
     plane3.rotation.y = Math.PI / 2;
     plane3.position.x = a;
     cubeScene.add(plane3);
     planes.push(plane3);
 
-    let plane4 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane4 = new Mesh(planeGeometry, planeMaterial.clone());
     plane4.rotation.y = Math.PI / 2;
     plane4.position.x = -a;
     cubeScene.add(plane4);
     planes.push(plane4);
 
-    let plane5 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane5 = new Mesh(planeGeometry, planeMaterial.clone());
     plane5.rotation.x = Math.PI / 2;
     plane5.position.y = a;
     cubeScene.add(plane5);
     planes.push(plane5);
 
-    let plane6 = new Mesh(planeGeometry, planeMaterial.clone());
+    const plane6 = new Mesh(planeGeometry, planeMaterial.clone());
     plane6.rotation.x = Math.PI / 2;
     plane6.position.y = -a;
     cubeScene.add(plane6);
     planes.push(plane6);
 
-    let cube = new Mesh(new BoxGeometry(1, 1, 1), materials);
+    const cube = new Mesh(new BoxGeometry(1, 1, 1), materials);
     cubeScene.add(cube);
 
     let activePlane: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
@@ -237,17 +237,17 @@ export class CubePreviewComponent implements OnInit {
         activePlane = null;
       }
 
-      let x = evt.offsetX;
-      let y = evt.offsetY;
-      let size = cubeRenderer.getSize(new Vector2());
-      let mouse = new Vector2(
+      const x = evt.offsetX;
+      const y = evt.offsetY;
+      const size = cubeRenderer.getSize(new Vector2());
+      const mouse = new Vector2(
         (x / size.width) * 2 - 1,
         (-y / size.height) * 2 + 1,
       );
 
-      let raycaster = new Raycaster();
+      const raycaster = new Raycaster();
       raycaster.setFromCamera(mouse, cubeCamera);
-      let intersects = raycaster.intersectObjects([...planes, cube]);
+      const intersects = raycaster.intersectObjects([...planes, cube]);
 
       if (intersects.length > 0 && intersects[0].object != cube) {
         activePlane = intersects[0].object as any;
@@ -257,8 +257,8 @@ export class CubePreviewComponent implements OnInit {
       requestRender();
     };
 
-    let oldPosition = new Vector3();
-    let newPosition = new Vector3();
+    const oldPosition = new Vector3();
+    const newPosition = new Vector3();
     cubeRenderer.domElement.onclick = (evt) => {
       cubeRenderer.domElement.onmousemove?.(evt);
 
@@ -268,7 +268,7 @@ export class CubePreviewComponent implements OnInit {
 
       oldPosition.copy(this.camera.position);
 
-      let distance = this.camera.position
+      const distance = this.camera.position
         .clone()
         .sub(this.controls.target)
         .length();

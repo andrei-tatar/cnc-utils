@@ -33,6 +33,8 @@ import {
  * edited in a bigger box (`ExpressionDialogComponent`).
  */
 @Component({
+  // Formly's own name for a number field's type, which this replaces.
+  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'formly-field-number',
   imports: [ExpressionEditorComponent],
   changeDetection: ChangeDetectionStrategy.Eager,

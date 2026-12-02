@@ -111,7 +111,7 @@ type Lines = { first: number; last: number };
           type="button"
           title="Close (N)"
           aria-label="Close G-code"
-          (click)="close.emit()"
+          (click)="closed.emit()"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="m4 4 8 8M12 4l-8 8" />
@@ -325,7 +325,7 @@ export class GcodeViewComponent implements OnDestroy {
    * Whoever closes the panel forgets them: nothing is said on the way out.
    */
   readonly lines = output<Lines | null>();
-  readonly close = output();
+  readonly closed = output();
   readonly download = output();
 
   readonly resizing = signal(false);

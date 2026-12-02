@@ -108,7 +108,7 @@ async function transformed(
           scalingAround({ x: 0, y: 0 }, transform.scaleX, transform.scaleY),
         );
 
-      case 'repeat':
+      case 'repeat': {
         const output: CamShape[] = [];
 
         const deltaX =
@@ -128,7 +128,7 @@ async function transformed(
             );
           }
         return output;
-
+      }
       case 'flip':
         // Mirrored in place, across the middle of its bounding box.
         return transformShapes(

@@ -31,7 +31,7 @@ export function readFile(accept?: string) {
 
 export function watchElementResize(elem: HTMLElement) {
   return new Observable<DOMRectReadOnly>((observer) => {
-    var resizeObserver = new ResizeObserver((entries) => {
+    const resizeObserver = new ResizeObserver((entries) => {
       observer.next(entries[0].contentRect);
     });
 
@@ -91,7 +91,7 @@ export function deepEqual(x: any, y: any) {
     if (Object.keys(x).length != Object.keys(y).length) return false;
 
     for (const prop in x) {
-      if (y.hasOwnProperty(prop)) {
+      if (Object.prototype.hasOwnProperty.call(y, prop)) {
         if (!deepEqual(x[prop], y[prop])) return false;
       } else return false;
     }

@@ -85,6 +85,8 @@ import { parsePathData } from '../../../cam/path-commands';
     <div class="modal-header">
       <h2 class="modal-title" id="path-data-title">Import path data</h2>
     </div>
+    <!-- Ctrl+Enter anywhere in it is a shortcut for its button. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
     <div
       class="modal-body"
       (keydown.control.enter)="import()"

@@ -4,7 +4,7 @@
     [progress]="workTracker.progress$ | async"
     [stopped]="stopped()"
     (stop)="workTracker.stop()"
-    (resume)="workTracker.resume()"
+    (resumeWork)="workTracker.resume()"
     [projects]="(store.projects$ | async) ?? []"
     [project]="(store.project$ | async) ?? null"
     [workName]="(store.workName$ | async) ?? ''"
@@ -28,7 +28,7 @@
     (projectsOpened)="store.refreshProjects(); store.cloud.start()"
     (newProject)="projects.newProject()"
     (openTemplate)="projects.openTemplate($event)"
-    (load)="store.open()"
+    (loadFile)="store.open()"
     (download)="cam.download()"
     [sendByDefault]="cncjs.settings().byDefault"
     (send)="cncjs.send()"
@@ -119,7 +119,7 @@
         [working]="(isWorking$ | async) ?? false"
         [(width)]="gcodeWidth"
         (lines)="gcodeLines.set($event)"
-        (close)="showGcode(false)"
+        (closed)="showGcode(false)"
         (download)="cam.download()"
       />
     }

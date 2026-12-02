@@ -9,7 +9,6 @@ import {
   machineById,
   MACHINES,
   MachineSpecs,
-  machineSpecs,
 } from '../../../cam/feeds-speeds';
 import { onRotary } from '../operations/rotation';
 import { rootModel } from '../shapes/describe';

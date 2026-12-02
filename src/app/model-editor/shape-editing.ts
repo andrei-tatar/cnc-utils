@@ -175,7 +175,7 @@ export function shapeEditing(
       });
       return { x: from.x + x, y: from.y + y };
     };
-    let end: CamPoint | null = null;
+    let end: CamPoint | null;
     if (upper === 'H' || upper === 'V') {
       const key = upper === 'H' ? 'x' : 'y';
       const v = value(key);

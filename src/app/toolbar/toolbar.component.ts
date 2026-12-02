@@ -321,7 +321,7 @@ export type JobAction = {
           class="btn btn-sm btn-outline-warning toolbar_button"
           type="button"
           title="Work out again what was stopped"
-          (click)="resume.emit()"
+          (click)="resumeWork.emit()"
         >
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3" />
@@ -452,7 +452,7 @@ export type JobAction = {
         type="button"
         title="Load a project from a previously downloaded .nc file"
         aria-label="Load a .nc file"
-        (click)="load.emit()"
+        (click)="loadFile.emit()"
       >
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M8 13.5v-8M4.5 9 8 5.5 11.5 9M2.5 2.5h11" />
@@ -1102,7 +1102,7 @@ export class ToolbarComponent implements AfterViewInit, OnDestroy {
   /** Something was stopped, and can be worked out again. */
   readonly stopped = input(false);
   readonly stop = output();
-  readonly resume = output();
+  readonly resumeWork = output();
 
   /** The progress in a few words: "Carving a relief · 3 / 8". */
   workingText(p: WorkProgress): string {
@@ -1124,7 +1124,7 @@ export class ToolbarComponent implements AfterViewInit, OnDestroy {
   readonly undo = output();
   readonly redo = output();
   readonly newProject = output();
-  readonly load = output();
+  readonly loadFile = output();
   readonly openTemplate = output<Template>();
   readonly download = output();
   /** The G-code button sends to cncjs instead of downloading. */

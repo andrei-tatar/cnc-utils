@@ -73,6 +73,8 @@ interface Point {
 
 // https://www.nayuki.io/page/convex-hull-algorithm
 
+// Kept as published (a namespace of its own).
+// eslint-disable-next-line @typescript-eslint/no-namespace
 namespace convexhull {
   // Returns a new array of points representing the convex hull of
   // the given set of points. The convex hull excludes collinear points.
@@ -80,7 +82,7 @@ namespace convexhull {
   export function makeHull<P extends Point>(
     points: Readonly<Array<P>>,
   ): Array<P> {
-    let newPoints: Array<P> = points.slice();
+    const newPoints: Array<P> = points.slice();
     newPoints.sort(convexhull.POINT_COMPARATOR);
     return convexhull.makeHullPresorted(newPoints);
   }
@@ -95,9 +97,8 @@ namespace convexhull {
     // as per the mathematical convention, instead of "down" as per the computer
     // graphics convention. This doesn't affect the correctness of the result.
 
-    let upperHull: Array<P> = [];
-    for (let i = 0; i < points.length; i++) {
-      const p: P = points[i];
+    const upperHull: Array<P> = [];
+    for (const p of points) {
       while (upperHull.length >= 2) {
         const q: P = upperHull[upperHull.length - 1];
         const r: P = upperHull[upperHull.length - 2];
@@ -109,7 +110,7 @@ namespace convexhull {
     }
     upperHull.pop();
 
-    let lowerHull: Array<P> = [];
+    const lowerHull: Array<P> = [];
     for (let i = points.length - 1; i >= 0; i--) {
       const p: P = points[i];
       while (lowerHull.length >= 2) {

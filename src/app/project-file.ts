@@ -41,7 +41,9 @@ export async function modelFromNcText(content: string): Promise<ModelType> {
     stored = await loadModelFromGcode(content);
   } catch (error) {
     if (error instanceof ProjectTooBigError) throw error;
-    throw new Error('the project in it can’t be read (the file is damaged)');
+    throw new Error('the project in it can’t be read (the file is damaged)', {
+      cause: error,
+    });
   }
   if (!stored) {
     throw new Error(

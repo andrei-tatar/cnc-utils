@@ -4,7 +4,6 @@ import { GeometrySettings, precision, useGeometry } from '../../cam/geometry';
 import { ShapePart, filledOutlines, holeSide } from '../../cam/vcarve-geometry';
 import { enterCut, Resume } from '../../cam/ramp';
 import { applyTransform } from './apply-transform';
-import { getDistance } from '../../util';
 import { insideFirst, TravelStop, travelOrder } from '../../cam/travel-order';
 import { withLeads } from '../../cam/leads';
 import { containingPolygons } from '../../cam/polygon-nesting';

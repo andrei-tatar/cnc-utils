@@ -6,7 +6,6 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
-  provideZoneChangeDetection,
 } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
 

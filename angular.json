@@ -17,7 +17,10 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": { "base": "dist", "browser": "" },
+            "outputPath": {
+              "base": "dist",
+              "browser": ""
+            },
             "index": "src/index.html",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
@@ -47,9 +50,13 @@
                 "inject": false
               }
             ],
-            "loader": { ".css": "empty" },
+            "loader": {
+              ".css": "empty"
+            },
             "stylePreprocessorOptions": {
-              "sass": { "silenceDeprecations": ["import"] }
+              "sass": {
+                "silenceDeprecations": ["import"]
+              }
             },
             "scripts": [],
             "webWorkerTsConfig": "tsconfig.worker.json"
@@ -124,12 +131,19 @@
             "scripts": [],
             "webWorkerTsConfig": "tsconfig.worker.json"
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
         }
       }
     }
   },
   "cli": {
-    "analytics": false
+    "analytics": false,
+    "schematicCollections": ["angular-eslint"]
   },
   "schematics": {
     "@schematics/angular:component": {

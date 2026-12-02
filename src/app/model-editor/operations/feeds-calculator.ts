@@ -158,7 +158,7 @@ export function operationCut(
 function edgeOf(
   tool: Partial<ToolType> | undefined,
   cutting: number,
-): { toolDiameter: number; edge: number } | {} {
+): { toolDiameter: number; edge: number } | Record<string, never> {
   const diameter = tool?.diameter ?? 0;
   switch (tool?.bitType) {
     case 'v-bit':
@@ -178,7 +178,7 @@ function edgeOf(
 /** An end mill's flute type, when it says (and a compression bit's tip). */
 function fluteOf(
   tool: Partial<ToolType> | undefined,
-): { flute: FluteType; upcutLength?: number } | {} {
+): { flute: FluteType; upcutLength?: number } | Record<string, never> {
   const bit = tool?.bitType ?? 'end-mill';
   if (bit !== 'end-mill' || !tool?.fluteType) {
     return {};

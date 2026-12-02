@@ -803,7 +803,6 @@ export class GCodeBuilder {
     let operation = '';
     let feed = o.carveFeedRate;
     let last: (CamPoint3 & { a?: number }) | null = null;
-    let rotation = 0;
     let justTurned = false;
     const add = (seconds: number) => {
       total += seconds;
@@ -824,7 +823,6 @@ export class GCodeBuilder {
           const length = distanceToAxis(o.rotary, last) * radians;
           add((length / o.rapidRate) * 60);
         }
-        rotation = angle;
         justTurned = true;
       },
       move: (code, changed, at) => {
