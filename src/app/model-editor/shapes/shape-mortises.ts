@@ -27,7 +27,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 120,
       props: {
         label: 'edge length',
-        description: 'mm: the tenon edge’s, as on the other panel',
+        description: 'the tenon edge’s length, as on the other panel',
         min: 0,
         required: true,
       },
@@ -38,7 +38,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 6,
       props: {
         label: 'material',
-        description: 'mm thick: measure the tenon panel',
+        description: 'thick: measure the tenon panel',
         min: 0,
         required: true,
       },
@@ -62,7 +62,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 15,
       props: {
         label: 'in from the ends',
-        description: 'mm; the rest evenly between, as the tenons are',
+        description: 'the rest evenly between, as the tenons are',
         min: 0,
         required: true,
       },
@@ -73,7 +73,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.2,
       props: {
         label: 'play',
-        description: 'mm bigger than the tenon, both ways',
+        description: 'bigger than the tenon, both ways',
         min: 0,
         required: true,
       },

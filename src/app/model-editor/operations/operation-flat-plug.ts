@@ -61,7 +61,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.1,
       props: {
         label: 'glue gap',
-        description: 'mm all round between the plug and the pocket’s wall',
+        description: 'all round between the plug and the pocket’s wall',
         min: 0,
         required: true,
       },

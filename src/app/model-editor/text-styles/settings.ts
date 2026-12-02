@@ -79,7 +79,7 @@ export function textSettingsFields(
       props: {
         min: 0,
         label: 'cap height',
-        description: 'height of capital letters, in mm',
+        description: 'height of capital letters',
         required: true,
       },
     },
@@ -99,6 +99,9 @@ export function textSettingsFields(
       props: {
         min: 0,
         label: 'line spacing',
+        description: 'baseline to baseline, times the font size',
+        // Not mm, as the image engraving's line spacing is.
+        unit: '×',
         required: true,
       },
     },

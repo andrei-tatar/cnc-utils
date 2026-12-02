@@ -129,7 +129,7 @@ const field: FormlyFieldConfig = {
       props: {
         min: 0.01,
         label: 'depth per step',
-        description: 'mm nearer the axis each level',
+        description: 'nearer the axis each level',
         required: true,
       },
     },

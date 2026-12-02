@@ -16,7 +16,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 30,
       props: {
         label: 'length',
-        description: 'mm overall, ends included',
+        description: 'overall, ends included',
         min: 0,
         required: true,
       },

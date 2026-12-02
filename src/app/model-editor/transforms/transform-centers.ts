@@ -22,7 +22,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'radius',
-        description: 'mm; 0 marks each centre with a point (for drilling)',
+        description: '0 marks each centre with a point (for drilling)',
         min: 0,
         required: true,
       },

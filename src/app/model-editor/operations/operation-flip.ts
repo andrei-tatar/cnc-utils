@@ -92,7 +92,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 6,
       props: {
         label: 'into the spoilboard',
-        description: 'mm below the board',
+        description: 'below the board',
         min: 0,
         required: true,
       },

@@ -35,7 +35,9 @@
   flex: 1;
   // Always shown, so expanding / collapsing doesn't shift the layout.
   overflow-y: scroll;
-  padding: 12px;
+  // An open list item's header sticks this far up, to the very top.
+  --editor-scroll-pad: 12px;
+  padding: var(--editor-scroll-pad);
 }
 
 app-viewer,

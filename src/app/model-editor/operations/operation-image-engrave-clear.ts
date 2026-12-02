@@ -93,7 +93,7 @@ const field: FormlyFieldConfig = {
       props: {
         min: 0,
         label: 'leave for the V-bit',
-        description: 'mm above what the engraving cuts',
+        description: 'above what the engraving cuts',
         required: true,
       },
     },

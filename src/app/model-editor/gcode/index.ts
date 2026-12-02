@@ -139,7 +139,7 @@ export const field: FormlyFieldConfig = {
           defaultValue: d.carveFeedRate,
           props: {
             label: 'feed rate',
-            description: 'mm/min, for tools without their own',
+            description: 'for tools without their own',
             min: 1,
             required: true,
           },
@@ -150,7 +150,7 @@ export const field: FormlyFieldConfig = {
           defaultValue: d.plungeFeedRate,
           props: {
             label: 'plunge fr',
-            description: 'mm/min, for tools without their own',
+            description: 'for tools without their own',
             min: 1,
             required: true,
           },
@@ -162,7 +162,7 @@ export const field: FormlyFieldConfig = {
           props: {
             label: 'rapid speed',
             description:
-              'mm/min your machine moves at with G0; only for the time estimate',
+              'how fast your machine moves with G0; only for the time estimate',
             min: 1,
             required: true,
           },
@@ -181,7 +181,6 @@ export const field: FormlyFieldConfig = {
           defaultValue: d.spindleSpeed,
           props: {
             label: 'spindle speed',
-            description: 'RPM',
             min: 0,
             required: true,
           },
@@ -193,7 +192,7 @@ export const field: FormlyFieldConfig = {
           defaultValue: d.spindleDelay,
           props: {
             label: 'spin-up wait',
-            description: 'seconds to wait after starting the spindle (G4)',
+            description: 'to wait after starting the spindle (G4)',
             min: 0,
             required: true,
           },
@@ -367,7 +366,7 @@ export const field: FormlyFieldConfig = {
           props: {
             label: 'curve precision',
             description:
-              'mm: how closely SVG and text curves (fitted with arcs) and anything stretched into an ellipse are followed; circles and arcs are exact; smaller is smoother but slower',
+              'how closely SVG and text curves (fitted with arcs) and anything stretched into an ellipse are followed; circles and arcs are exact; smaller is smoother but slower',
             min: CURVE_TOLERANCE.min,
             max: CURVE_TOLERANCE.max,
             required: true,

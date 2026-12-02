@@ -61,7 +61,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 35,
       props: {
         label: 'cup diameter',
-        description: 'mm; 35 for most, 26 for compact hinges',
+        description: '35 for most, 26 for compact hinges',
         min: 0,
         required: true,
       },
@@ -73,7 +73,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'boring distance',
         description:
-          'mm from the door’s edge (the X axis) to the cup’s edge, usually 3–6',
+          'from the door’s edge (the X axis) to the cup’s edge, usually 3–6',
         required: true,
       },
     },
@@ -106,7 +106,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 9.5,
       props: {
         label: 'screws back',
-        description: 'mm from the cup’s centre, away from the edge',
+        description: 'from the cup’s centre, away from the edge',
         required: true,
       },
       expressions: { hide: hideUnlessCustom },

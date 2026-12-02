@@ -18,7 +18,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.05,
       props: {
         label: 'tolerance',
-        description: 'mm the outline may move',
+        description: 'how far the outline may move',
         min: 0,
         required: true,
       },

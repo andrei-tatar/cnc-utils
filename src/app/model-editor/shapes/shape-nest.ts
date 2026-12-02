@@ -128,7 +128,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 2440,
       props: {
         label: 'sheet width',
-        description: 'mm, along X',
+        description: 'along X',
         min: 0,
         required: true,
       },
@@ -139,7 +139,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 1220,
       props: {
         label: 'sheet height',
-        description: 'mm, along Y',
+        description: 'along Y',
         min: 0,
         required: true,
       },
@@ -150,7 +150,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 10,
       props: {
         label: 'margin',
-        description: 'mm kept clear along the sheet’s edges',
+        description: 'kept clear along the sheet’s edges',
         min: 0,
         required: true,
       },
@@ -161,7 +161,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 10,
       props: {
         label: 'gap',
-        description: 'mm between parts: at least the cutting bit’s diameter',
+        description: 'between parts: at least the cutting bit’s diameter',
         min: 0,
         required: true,
       },

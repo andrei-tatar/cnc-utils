@@ -98,7 +98,6 @@ export function imagePlacementField(
         defaultValue: 0,
         props: {
           label: 'move X',
-          description: 'mm',
           required: true,
         },
       },
@@ -108,7 +107,6 @@ export function imagePlacementField(
         defaultValue: 0,
         props: {
           label: 'move Y',
-          description: 'mm',
           required: true,
         },
       },

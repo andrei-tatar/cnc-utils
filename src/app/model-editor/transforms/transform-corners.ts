@@ -62,7 +62,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 160,
       props: {
         label: 'corners up to',
-        description: '°; blunter corners (and curves) are left alone',
+        description: 'blunter corners (and curves) are left alone',
         min: 1,
         max: 179,
         required: true,

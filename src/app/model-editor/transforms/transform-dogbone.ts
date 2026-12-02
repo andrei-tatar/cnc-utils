@@ -30,7 +30,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 3,
       props: {
         label: 'tool diameter',
-        description: 'mm, of the tool that will cut this shape',
+        description: 'of the tool that will cut this shape',
         min: 0.01,
         required: true,
       },
@@ -71,7 +71,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 120,
       props: {
         label: 'corners up to',
-        description: '°; blunter corners are left alone',
+        description: 'blunter corners are left alone',
         min: 1,
         max: 179,
         required: true,
@@ -83,7 +83,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.05,
       props: {
         label: 'clearance',
-        description: 'mm added to the relief, so the tool isn’t a tight fit',
+        description: 'added to the relief, so the tool isn’t a tight fit',
         min: 0,
         required: true,
       },

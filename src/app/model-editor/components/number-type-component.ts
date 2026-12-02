@@ -14,6 +14,7 @@ import {
 } from '@ngx-formly/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Subscription } from 'rxjs';
+import { fieldUnit } from '../field-units';
 import { evaluateField } from '../variables/field';
 import { roundForDisplay } from '../variables/suggest';
 import { ExpressionDialogComponent } from './expression-dialog.component';
@@ -42,16 +43,22 @@ import {
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .unit {
+      flex: none;
+      min-width: 2.4em;
+      justify-content: center;
+    }
   `,
   template: `
     <div class="input-group">
       <app-expression-editor
         [field]="field"
         [id]="id"
+        [label]="unit ? props.label + ', in ' + unit : undefined"
         [text]="text"
         (textChange)="setText($event)"
         [invalid]="showError"
-        [joined]="!!result"
+        [joined]="!!result || !!unit"
         [expandable]="true"
         (expand)="openBigger()"
       />
@@ -59,6 +66,9 @@ import {
         <span class="input-group-text result" [title]="'= ' + value"
           >= {{ value }}</span
         >
+      }
+      @if (unit; as unit) {
+        <span class="input-group-text unit" aria-hidden="true">{{ unit }}</span>
       }
     </div>
   `,
@@ -84,6 +94,11 @@ export class NumberTypeComponent
 
   ngOnDestroy() {
     this.subscription?.unsubscribe();
+  }
+
+  /** What the number is in (mm, °, mm/min, …), or null. */
+  get unit(): string | null {
+    return fieldUnit(this.field);
   }
 
   /** An expression's value, rounded for display. */

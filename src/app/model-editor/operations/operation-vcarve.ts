@@ -94,7 +94,7 @@ const field: FormlyFieldConfig = {
         label: 'stepover',
         placeholder: 'single pass',
         description:
-          'mm between passes; empty: one pass along the shape’s centre line',
+          'between passes; empty: one pass along the shape’s centre line',
       },
     },
     {
@@ -146,7 +146,7 @@ const field: FormlyFieldConfig = {
       props: {
         min: 1,
         max: 179,
-        label: 'sharpen corners up to (deg)',
+        label: 'sharpen corners up to',
         required: true,
       },
       expressions: { hide: hideUnlessSharpCorners },

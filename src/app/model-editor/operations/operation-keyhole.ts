@@ -44,7 +44,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 8,
       props: {
         label: 'depth',
-        description: 'mm to the bottom of the head',
+        description: 'to the bottom of the head',
         min: 0,
         required: true,
       },
@@ -55,7 +55,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 10,
       props: {
         label: 'slot length',
-        description: 'mm from the entry hole to the end of the slot',
+        description: 'from the entry hole to the end of the slot',
         min: 0,
         required: true,
       },
@@ -67,7 +67,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'slot towards',
         description:
-          '°: 90 runs towards +Y (up, for a piece hung the way it’s drawn), 0 towards +X',
+          '90 runs towards +Y (up, for a piece hung the way it’s drawn), 0 towards +X',
         required: true,
       },
     },

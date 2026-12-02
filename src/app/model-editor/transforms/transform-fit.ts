@@ -21,7 +21,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 100,
       props: {
         label: 'width',
-        description: 'mm; empty scales by the height',
+        description: 'empty scales by the height',
         min: 0,
       },
     },
@@ -30,7 +30,7 @@ const field: FormlyFieldConfig = {
       type: 'number',
       props: {
         label: 'height',
-        description: 'mm; empty scales by the width',
+        description: 'empty scales by the width',
         min: 0,
       },
     },

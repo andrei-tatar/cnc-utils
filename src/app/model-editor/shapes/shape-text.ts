@@ -69,7 +69,7 @@ const field: FormlyFieldConfig = {
       props: {
         min: 0,
         label: 'cap height',
-        description: 'mm; empty uses the text style’s',
+        description: 'empty uses the text style’s',
       },
       expressions: {
         hide: (field: FormlyFieldConfig) => !inStyle(field),

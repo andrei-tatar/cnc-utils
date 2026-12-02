@@ -153,7 +153,7 @@ export const field: FormlyFieldConfig = {
       defaultValue: d.diameter,
       props: {
         label: 'diameter',
-        description: 'mm; its length is set along the axis',
+        description: 'its length is set along the axis',
         min: 0,
         required: true,
       },
@@ -168,7 +168,7 @@ export const field: FormlyFieldConfig = {
       defaultValue: d.width,
       props: {
         label: 'width',
-        description: 'mm, along X',
+        description: 'along X',
         min: 0,
         required: true,
       },
@@ -186,7 +186,7 @@ export const field: FormlyFieldConfig = {
       defaultValue: d.height,
       props: {
         label: 'height',
-        description: 'mm, along Y',
+        description: 'along Y',
         min: 0,
         required: true,
       },
@@ -202,7 +202,7 @@ export const field: FormlyFieldConfig = {
       key: 'thickness',
       type: 'number',
       defaultValue: d.thickness,
-      props: { label: 'thickness', description: 'mm', min: 0, required: true },
+      props: { label: 'thickness', min: 0, required: true },
       expressions: {
         hide: (field: FormlyFieldConfig) =>
           hideUnlessStock(field) || roundAcross(field, 'z'),
@@ -282,7 +282,7 @@ export const field: FormlyFieldConfig = {
       props: {
         label: 'chuck diameter',
         description:
-          'mm: its jaws, or its body if that’s wider; moves are checked against it (blank: not checked)',
+          'its jaws, or its body if that’s wider; moves are checked against it (blank: not checked)',
         min: 0,
       },
       expressions: { hide: hideUnlessRotary },
@@ -310,7 +310,7 @@ export const field: FormlyFieldConfig = {
       type: 'number',
       props: {
         label: 'jaws on the stock',
-        description: 'mm: how far the chuck’s jaws reach along the stock',
+        description: 'how far the chuck’s jaws reach along the stock',
         min: 0,
       },
       expressions: {
@@ -325,7 +325,7 @@ export const field: FormlyFieldConfig = {
       props: {
         label: 'tailstock diameter',
         description:
-          'mm: its centre and quill, at the other end (blank: none, or not checked)',
+          'its centre and quill, at the other end (blank: none, or not checked)',
         min: 0,
       },
       expressions: { hide: hideUnlessRotary },

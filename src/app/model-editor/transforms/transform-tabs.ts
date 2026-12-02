@@ -105,7 +105,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 6,
       props: {
         label: 'width',
-        description: 'mm along the line',
+        description: 'along the line',
         min: 0,
         required: true,
       },
@@ -117,7 +117,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'length',
         description:
-          'mm across the line, each way; at least the widest bit cutting by it',
+          'across the line, each way; at least the widest bit cutting by it',
         min: 0,
         required: true,
       },
@@ -128,7 +128,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 15,
       props: {
         label: 'top at depth',
-        description: 'mm below the surface; nothing cuts the tabs below it',
+        description: 'below the surface; nothing cuts the tabs below it',
         min: 0,
         required: true,
       },
@@ -139,7 +139,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'offset',
-        description: 'mm round each loop, from its start; moves all the tabs',
+        description: 'round each loop, from its start; moves all the tabs',
         required: true,
       },
       expressions: { hide: atPoints },

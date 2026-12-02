@@ -69,7 +69,7 @@ export const toolFeedsAndSpeeds: FormlyFieldConfig = {
       props: {
         label: 'feed rate',
         placeholder: 'G-code default',
-        description: 'mm/min; empty uses the G-code section’s feed rate',
+        description: 'empty uses the G-code section’s feed rate',
         min: 0,
       },
     },
@@ -79,7 +79,7 @@ export const toolFeedsAndSpeeds: FormlyFieldConfig = {
       props: {
         label: 'plunge fr',
         placeholder: 'G-code default',
-        description: 'mm/min; empty uses the G-code section’s plunge rate',
+        description: 'empty uses the G-code section’s plunge rate',
         min: 0,
       },
     },
@@ -100,7 +100,7 @@ export const toolFeedsAndSpeeds: FormlyFieldConfig = {
         max: 45,
         label: 'ramp angle',
         description:
-          '° below horizontal; pockets and clearings go round each loop down to the next depth, profiles along the end of the loop (clear of tabs), v-carves along each groove into the depth it needs',
+          'below horizontal; pockets and clearings go round each loop down to the next depth, profiles along the end of the loop (clear of tabs), v-carves along each groove into the depth it needs',
         required: true,
       },
       expressions: {
@@ -114,7 +114,7 @@ export const toolFeedsAndSpeeds: FormlyFieldConfig = {
         label: 'spindle speed',
         placeholder: 'G-code default',
         description:
-          'RPM, used after changing to this tool (with spindle control on)',
+          'used after changing to this tool (with spindle control on)',
         min: 0,
       },
     },
@@ -236,7 +236,7 @@ export function operationFeedsAndSpeeds(
         type: 'number',
         props: {
           label: 'ramp angle',
-          description: '° below horizontal',
+          description: 'below horizontal',
           min: 0.5,
           max: 45,
         },

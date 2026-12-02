@@ -35,7 +35,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'angle',
         description:
-          '° the copies are spread over, counter-clockwise; 360 spaces them evenly round',
+          'what the copies are spread over, counter-clockwise; 360 spaces them evenly round',
         required: true,
       },
     },

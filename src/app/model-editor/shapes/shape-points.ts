@@ -107,7 +107,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 50,
       props: {
         label: 'circle diameter',
-        description: 'mm, through the points; centred on 0, 0',
+        description: 'through the points; centred on 0, 0',
         min: 0,
         required: true,
       },
@@ -119,7 +119,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'first at',
-        description: '°, counter-clockwise from +X',
+        description: 'counter-clockwise from +X',
         required: true,
       },
       expressions: hideUnlessMode('circle'),
@@ -130,7 +130,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'hole diameter',
-        description: 'mm; 0 for points (drilling)',
+        description: '0 for points (drilling)',
         min: 0,
         required: true,
       },

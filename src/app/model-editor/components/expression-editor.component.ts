@@ -323,6 +323,9 @@ const TIP_POSITIONS: ConnectedPosition[] = [
           (blur)="close(); syncScroll()"
           [disabled]="disabled"
           [formlyAttributes]="field()"
+          [attr.aria-label]="
+            label() || field().props?.attributes?.['aria-label'] || null
+          "
           [class.is-invalid]="invalid()"
           [attr.aria-describedby]="id() + '-formly-validation-error'"
           [attr.aria-invalid]="invalid()"

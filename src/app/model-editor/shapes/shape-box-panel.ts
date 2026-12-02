@@ -64,7 +64,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 120,
       props: {
         label: 'width',
-        description: 'mm, outer, fingers included',
+        description: 'outer, fingers included',
         min: 0,
         required: true,
       },
@@ -82,7 +82,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'material',
         description:
-          'mm thick (measure it): how deep slots go and tenons stand out; how long dovetails are',
+          'thick (measure it): how deep slots go and tenons stand out; how long dovetails are',
         min: 0,
         required: true,
       },
@@ -93,8 +93,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 12,
       props: {
         label: 'finger width',
-        description:
-          'mm, roughly: each edge gets an odd number of equal fingers',
+        description: 'roughly: each edge gets an odd number of equal fingers',
         min: 0.1,
         required: true,
       },
@@ -105,7 +104,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.1,
       props: {
         label: 'play',
-        description: 'mm a finger is narrower than its slot',
+        description: 'how much narrower a finger is than its slot',
         min: 0,
         required: true,
       },
@@ -140,7 +139,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 15,
       props: {
         label: 'tenons in from the ends',
-        description: 'mm; the rest evenly between',
+        description: 'the rest evenly between',
         min: 0,
         required: true,
       },
@@ -165,7 +164,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 10,
       props: {
         label: 'dovetail angle',
-        description: 'degrees their sides lean (1:6 is 9.5)',
+        description: 'how far their sides lean (1:6 is 9.5)',
         min: 1,
         max: 30,
         required: true,

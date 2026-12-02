@@ -33,7 +33,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 1,
       props: {
         label: 'width',
-        description: 'mm across the top',
+        description: 'across the top',
         min: 0,
         required: true,
       },
@@ -44,7 +44,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.2,
       props: {
         label: 'tip below',
-        description: 'mm the tip runs below the bevel, so no step is left',
+        description: 'how far the tip runs below the bevel, so no step is left',
         min: 0,
         required: true,
       },

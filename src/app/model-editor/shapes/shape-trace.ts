@@ -57,7 +57,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 100,
       props: {
         label: 'width',
-        description: 'mm; the height follows the image',
+        description: 'the height follows the image',
         min: 0,
         required: true,
       },
@@ -68,7 +68,6 @@ const field: FormlyFieldConfig = {
       defaultValue: 1,
       props: {
         label: 'ignore specks under',
-        description: 'mm²',
         min: 0,
         required: true,
       },
@@ -79,7 +78,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.05,
       props: {
         label: 'smoothing',
-        description: 'mm outlines may move to lose points',
+        description: 'how far outlines may move to lose points',
         min: 0,
         required: true,
       },

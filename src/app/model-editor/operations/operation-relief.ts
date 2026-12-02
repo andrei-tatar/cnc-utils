@@ -121,7 +121,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'margin',
         description:
-          'mm carved round the rectangle the model is in, so the bit gets down its sides; or pick a shape to carve within',
+          'carved round the rectangle the model is in, so the bit gets down its sides; or pick a shape to carve within',
         min: 0,
         required: true,
       },
@@ -242,8 +242,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'smoothing',
-        description:
-          'mm; blurs the relief first, taking the steps out of an image',
+        description: 'blurs the relief first, taking the steps out of an image',
         min: 0,
         required: true,
       },
@@ -281,7 +280,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'line angle',
-        description: 'degrees from the X axis',
+        description: 'from the X axis',
         required: true,
       },
     },
@@ -291,7 +290,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.1,
       props: {
         label: 'resolution',
-        description: 'mm; finer follows the relief closer, but takes longer',
+        description: 'finer follows the relief closer, but takes longer',
         min: 0.02,
         required: true,
       },

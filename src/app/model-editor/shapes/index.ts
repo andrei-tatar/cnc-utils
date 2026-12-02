@@ -256,7 +256,7 @@ export const field: FormlyFieldConfig = {
         props: {
           label: 'clamp height',
           description:
-            'mm above the stock’s top: rapid moves lower than that over it are flagged too (blank: only cuts)',
+            'above the stock’s top: rapid moves lower than that over it are flagged too (blank: only cuts)',
           min: 0,
         },
         expressions: {

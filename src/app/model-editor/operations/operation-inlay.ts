@@ -84,7 +84,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.5,
       props: {
         label: 'glue gap',
-        description: 'mm left under the plug, above the pocket’s floor',
+        description: 'left under the plug, above the pocket’s floor',
         min: 0,
         required: true,
       },
@@ -96,7 +96,7 @@ const field: FormlyFieldConfig = {
       props: {
         label: 'stands proud',
         description:
-          'mm the plug’s backing stays above the surface, to plane off',
+          'how far the plug’s backing stays above the surface, to plane off',
         min: 0,
         required: true,
       },
@@ -107,7 +107,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 5,
       props: {
         label: 'margin',
-        description: 'mm of plug board carved round the design',
+        description: 'of plug board left round the design',
         min: 0,
         required: true,
       },

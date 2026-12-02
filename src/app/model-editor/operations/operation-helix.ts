@@ -36,7 +36,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.5,
       props: {
         label: 'depth per turn',
-        description: 'mm the tool goes down each time round',
+        description: 'how far the tool goes down each time round',
         min: 0.01,
         required: true,
       },

@@ -88,6 +88,9 @@ export type ItemDialog = {
   aside?: () => Promise<Type<unknown>>;
 };
 
+/** A section of the editor with this many items gets a filter box. */
+export const FILTER_FROM = 8;
+
 @Component({
   imports: [FormlyModule, NgbCollapseModule, DragDropModule, NgComponentOutlet],
   styles: `
@@ -133,7 +136,8 @@ export type ItemDialog = {
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
       padding: 0;
       margin: 0 0 12px;
-      overflow: hidden;
+      // Clipped, not a scroll box: an open item's header stays in view.
+      overflow: clip;
     }
 
     .list_header {
@@ -281,7 +285,12 @@ export type ItemDialog = {
       background: var(--editor-card-bg);
       border: 1px solid var(--editor-border);
       border-radius: 8px;
-      overflow: hidden;
+      overflow: clip;
+    }
+
+    // Left out by the list's filter.
+    .item.item--filtered {
+      display: none;
     }
 
     .issue-chip {
@@ -338,8 +347,15 @@ export type ItemDialog = {
       }
     }
 
+    // An open item's header stays at the top of the editor while its fields
+    // scroll by, so it can be closed (or the next one reached) from there.
     .item--expanded > .item_header {
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
+      position: sticky;
+      // Over the scrolling box's padding too, so nothing shows above it.
+      top: calc(-1 * var(--editor-scroll-pad, 0px));
+      z-index: 2;
+      background: var(--editor-card-bg);
+      box-shadow: inset 0 0 0 99em color-mix(in srgb, var(--accent) 8%, #0000);
       border-bottom: 1px solid var(--editor-border);
     }
 
@@ -656,6 +672,20 @@ export type ItemDialog = {
               <span class="button-label">{{ action.label }}</span>
             </button>
           }
+          @if (openIndex >= 0) {
+            <button
+              class="btn btn-sm clear-button"
+              type="button"
+              (click)="$event.stopPropagation(); closeOpenItem()"
+              [title]="'Close the open ' + itemLabel"
+              [attr.aria-label]="'Close the open ' + itemLabel"
+            >
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 6.5 8 3l4 3.5M4 9.5 8 13l4-3.5" />
+              </svg>
+              <span class="button-label">Close</span>
+            </button>
+          }
           <button
             class="btn btn-sm add-button"
             type="button"
@@ -696,10 +726,36 @@ export type ItemDialog = {
           [class.collapsed]="foldable && collapsed"
           cdkDropList
           cdkDropListLockAxis="y"
+          [cdkDropListDisabled]="filtering"
           (cdkDropListDropped)="drop($event)"
         >
           @if (inline && props.description) {
             <div class="list_description">{{ props.description }}</div>
+          }
+          @if (filterable) {
+            <div class="list_filter">
+              <input
+                type="search"
+                class="form-control"
+                autocomplete="off"
+                spellcheck="false"
+                [placeholder]="'Find ' + props.label + '…'"
+                [attr.aria-label]="'Find ' + props.label"
+                [value]="filterText"
+                (input)="filterText = $any($event.target).value"
+                (keydown.escape)="clearFilter($event)"
+              />
+              @if (filtering) {
+                <span class="list_filter-count" aria-live="polite"
+                  >{{ shownCount }} of {{ field.fieldGroup?.length ?? 0 }}</span
+                >
+              }
+            </div>
+            @if (filtering && !shownCount) {
+              <div class="list_empty">
+                No {{ props.label }} match “{{ filterText.trim() }}”.
+              </div>
+            }
           }
           @for (field of field.fieldGroup; track $index) {
             @let problems = issues(field);
@@ -707,6 +763,7 @@ export type ItemDialog = {
               <div
                 class="item item--inline"
                 [class.item--invalid]="problems.length"
+                [class.item--filtered]="!shows(field.model)"
                 cdkDrag
               >
                 <span
@@ -756,6 +813,7 @@ export type ItemDialog = {
                 [class.item--expanded]="!dialog && field.model.expanded"
                 [class.item--invalid]="problems.length"
                 [class.item--off]="isOff(field.model)"
+                [class.item--filtered]="!shows(field.model)"
                 cdkDrag
               >
                 <div
@@ -1627,6 +1685,11 @@ export class ArrayTypeComponent
     if (!by) return;
     event.preventDefault();
     event.stopPropagation();
+    if (this.filtering) {
+      // Its neighbours may be hidden: moving it past them would surprise.
+      this.announcement.set('Clear the filter to reorder');
+      return;
+    }
     const to = index + by;
     if (to < 0 || to >= this.model.length) return;
     const name = this.itemName(this.model[index]);
@@ -1651,6 +1714,67 @@ export class ArrayTypeComponent
     this.collapseAllItems(index);
     const expandedControl = this.formControl.controls[index]?.get('expanded')!;
     expandedControl?.setValue(!expandedControl.value);
+  }
+
+  /** The open item's place, or -1 (items open one at a time). */
+  get openIndex(): number {
+    if (this.dialog || this.inline) return -1;
+    return (this.model ?? []).findIndex((item: any) => item?.expanded);
+  }
+
+  closeOpenItem() {
+    this.collapseAllItems();
+  }
+
+  /** What the filter box holds (`filterable` lists). */
+  filterText = '';
+
+  /**
+   * A section of the editor long enough to look things up in, or one being
+   * filtered (so the box doesn't go while what it hides is removed).
+   */
+  get filterable(): boolean {
+    return (
+      this.collapsible &&
+      ((this.field.fieldGroup?.length ?? 0) >= FILTER_FROM || this.filtering)
+    );
+  }
+
+  get filtering(): boolean {
+    return this.filterText.trim() !== '';
+  }
+
+  /**
+   * Whether the item shows: it matches every word of the filter in its
+   * name, badge, type or tag. An open item always shows (one picked in
+   * the preview, a new one).
+   */
+  shows(model: any): boolean {
+    if (!this.filtering || model?.expanded) return true;
+    const text = [
+      this.ownName(model),
+      this.itemPrefix(model),
+      model?.type ?? model?.bitType,
+      this.itemTag(model),
+    ]
+      .filter((part) => typeof part === 'string')
+      .join(' ')
+      .toLowerCase();
+    return this.filterText
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((word) => text.includes(word));
+  }
+
+  get shownCount(): number {
+    return (this.model ?? []).filter((item: any) => this.shows(item)).length;
+  }
+
+  clearFilter(event: Event) {
+    if (!this.filtering) return;
+    event.stopPropagation();
+    this.filterText = '';
   }
 
   private get storageKey() {

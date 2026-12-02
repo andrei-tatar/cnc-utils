@@ -72,7 +72,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'depth for white',
-        description: 'mm; 0 leaves white areas uncut',
+        description: '0 leaves white areas uncut',
         min: 0,
         required: true,
       },
@@ -108,7 +108,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'smoothing',
-        description: 'mm; blurs the picture first, taking out its grain',
+        description: 'blurs the picture first, taking out its grain',
         min: 0,
         required: true,
       },
@@ -119,7 +119,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.5,
       props: {
         label: 'line spacing',
-        description: 'mm between raster lines',
+        description: 'between raster lines',
         min: 0.01,
         required: true,
       },
@@ -130,7 +130,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'line angle',
-        description: 'degrees from the X axis',
+        description: 'from the X axis',
         required: true,
       },
     },
@@ -140,7 +140,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.1,
       props: {
         label: 'resolution',
-        description: 'mm between depth changes along a line',
+        description: 'between depth changes along a line',
         min: 0.01,
         required: true,
       },

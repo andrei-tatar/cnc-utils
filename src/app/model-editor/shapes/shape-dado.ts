@@ -33,7 +33,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 18,
       props: {
         label: 'panel',
-        description: 'mm thick: measure the panel (sheet goods vary)',
+        description: 'thick: measure the panel (sheet goods vary)',
         min: 0,
         required: true,
       },
@@ -44,7 +44,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0.2,
       props: {
         label: 'play',
-        description: 'mm wider than the panel',
+        description: 'wider than the panel',
         min: 0,
         required: true,
       },
@@ -70,7 +70,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 5,
       props: {
         label: 'run on',
-        description: 'mm past an open end, out over the board’s edge',
+        description: 'past an open end, out over the board’s edge',
         min: 0,
         required: true,
       },

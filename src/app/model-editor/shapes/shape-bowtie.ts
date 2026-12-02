@@ -28,7 +28,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 30,
       props: {
         label: 'end width',
-        description: 'mm across each end',
+        description: 'across each end',
         min: 0,
         required: true,
       },
@@ -39,7 +39,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 12,
       props: {
         label: 'waist',
-        description: 'mm across the middle',
+        description: 'across the middle',
         min: 0,
         required: true,
       },

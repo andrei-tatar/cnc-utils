@@ -76,7 +76,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'peck',
-        description: 'mm per peck; 0 drills in one go',
+        description: 'per peck; 0 drills in one go',
         min: 0,
         required: true,
       },
@@ -98,7 +98,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 0,
       props: {
         label: 'dwell',
-        description: 'seconds at the bottom',
+        description: 'at the bottom',
         min: 0,
         required: true,
       },
@@ -109,7 +109,7 @@ const field: FormlyFieldConfig = {
       defaultValue: 1,
       props: {
         label: 'retract to',
-        description: 'mm above the material, between pecks',
+        description: 'above the material, between pecks',
         min: 0,
         required: true,
       },

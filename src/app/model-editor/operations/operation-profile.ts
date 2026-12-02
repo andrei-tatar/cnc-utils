@@ -95,7 +95,7 @@ const field: FormlyFieldConfig = {
         min: 0,
         label: 'lead in / out',
         description:
-          'mm, radius of an arc into and out of each loop, on the waste side (inside holes); 0 for none',
+          'radius of an arc into and out of each loop, on the waste side (inside holes); 0 for none',
         required: true,
       },
       expressions: { hide: hideUnlessOffset },
@@ -122,7 +122,7 @@ const field: FormlyFieldConfig = {
         min: 0,
         label: 'onion skin',
         description:
-          'mm left at the bottom, cut through in a last pass once every path is cut (keeps parts in place); 0 for none',
+          'left at the bottom, cut through in a last pass once every path is cut (keeps parts in place); 0 for none',
         required: true,
       },
     },

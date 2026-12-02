@@ -91,7 +91,7 @@ const field: FormlyFieldConfig = {
       props: {
         min: 0,
         label: 'leave for finishing',
-        description: 'mm above the relief',
+        description: 'above the relief',
         required: true,
       },
     },

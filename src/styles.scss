@@ -153,6 +153,25 @@ formly-wrapper-form-field > div {
   }
 }
 
+// A long list's filter box (`ArrayTypeComponent`; here, as that
+// component's styles are at their budget).
+.list_filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > input {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
+.list_filter-count {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--bs-secondary-color);
+}
+
 // Number fields (they also take expressions, and show what those work out
 // to beside them).
 formly-wrapper-form-field > div > formly-field-number {

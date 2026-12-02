@@ -110,7 +110,7 @@ export function rotaryRepeatDefinition(inner: FormlyFieldConfig) {
         key: 'startAngle',
         type: 'number',
         defaultValue: 0,
-        props: { label: 'start at', description: 'degrees', required: true },
+        props: { label: 'start at', required: true },
       },
       {
         key: 'stepAngle',
@@ -118,7 +118,7 @@ export function rotaryRepeatDefinition(inner: FormlyFieldConfig) {
         defaultValue: 90,
         props: {
           label: 'apart',
-          description: 'degrees between angles',
+          description: 'between angles',
           required: true,
         },
         expressions: { hide: hideUnless('step') },
@@ -129,7 +129,7 @@ export function rotaryRepeatDefinition(inner: FormlyFieldConfig) {
         defaultValue: 180,
         props: {
           label: 'end at',
-          description: 'degrees of the last angle',
+          description: 'the last angle',
           required: true,
         },
         expressions: { hide: hideUnless('range') },

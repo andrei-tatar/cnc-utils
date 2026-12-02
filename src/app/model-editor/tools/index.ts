@@ -392,7 +392,7 @@ export const field: FormlyFieldConfig = {
         props: {
           min: 0,
           label: 'tip radius',
-          description: 'mm, the ball at the tip: R0.5 is a 1 mm ball',
+          description: 'the ball at the tip: R0.5 is a 1 mm ball',
           required: true,
         },
         validators: {
@@ -423,7 +423,7 @@ export const field: FormlyFieldConfig = {
           max: 89,
           label: 'taper angle',
           description:
-            '° per side, between the bit’s side and its axis (half the included angle)',
+            'per side, between the bit’s side and its axis (half the included angle)',
           required: true,
         },
         expressions: { hide: hideUnlessBit('tapered-ball-nose') },
@@ -470,7 +470,7 @@ export const field: FormlyFieldConfig = {
           min: 1,
           max: 180,
           label: 'point angle',
-          description: '°; 118 for most twist drills, 180 for a flat bottom',
+          description: '118 for most twist drills, 180 for a flat bottom',
           required: true,
         },
         expressions: { hide: hideUnlessBit('drill') },
@@ -482,7 +482,7 @@ export const field: FormlyFieldConfig = {
         props: {
           min: 0,
           label: 'neck diameter',
-          description: 'mm, the narrow part above the head: the slot’s width',
+          description: 'the narrow part above the head: the slot’s width',
           required: true,
         },
         expressions: { hide: hideUnlessBit('keyhole') },
@@ -494,7 +494,7 @@ export const field: FormlyFieldConfig = {
         props: {
           min: 0,
           label: 'head height',
-          description: 'mm, how tall the cutting head is',
+          description: 'how tall the cutting head is',
           required: true,
         },
         expressions: { hide: hideUnlessBit('keyhole') },
@@ -539,7 +539,7 @@ export const field: FormlyFieldConfig = {
           min: 0,
           label: 'upcut length',
           description:
-            'mm from the tip that spiral upwards; the first pass has to go deeper for a clean top edge (blank: the bit’s diameter)',
+            'of flute from the tip that spiral upwards; the first pass has to go deeper for a clean top edge (blank: the bit’s diameter)',
         },
         expressions: {
           hide: (field: FormlyFieldConfig) =>
@@ -554,7 +554,7 @@ export const field: FormlyFieldConfig = {
           min: 0,
           label: 'flute length',
           description:
-            'mm of cutting edge; deeper cuts are flagged (blank: not checked)',
+            'the cutting edge’s length; deeper cuts are flagged (blank: not checked)',
         },
       },
       {
@@ -564,7 +564,7 @@ export const field: FormlyFieldConfig = {
           min: 0,
           label: 'sticks out',
           description:
-            'mm from the collet nut to the tip; where the nut would meet the material is flagged (blank: not checked)',
+            'from the collet nut to the tip; where the nut would meet the material is flagged (blank: not checked)',
         },
       },
       toolFeedsAndSpeeds,

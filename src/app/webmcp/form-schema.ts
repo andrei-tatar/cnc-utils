@@ -1,3 +1,4 @@
+import { unitOf } from '../model-editor/field-units';
 import type { FormlyFieldConfig } from '@ngx-formly/core';
 
 /**
@@ -18,6 +19,8 @@ export type FieldInfo = {
     | 'object';
   label?: string;
   description?: string;
+  /** A number's unit (mm, °, mm/min, rpm, s, %, × ⌀: of the bit's diameter). */
+  unit?: string;
   default?: unknown;
   options?: { value: unknown; label: string }[];
   min?: number;
@@ -169,6 +172,10 @@ function describeField(
   }
   if (typeof props.description === 'string' && props.description) {
     info.description = props.description;
+  }
+  const unit = kind === 'number' ? unitOf(field) : null;
+  if (unit) {
+    info.unit = unit;
   }
   if (
     field.defaultValue !== undefined &&
