@@ -1,4 +1,5 @@
 import { hasArcs } from '../../cam/arcs';
+import { resolveGcodeOptions } from '../../cam/gcode-options';
 import { CheckedOperation, checkJob, JobWarning } from '../../cam/job-checks';
 import type {
   ClearanceReport,
@@ -161,17 +162,20 @@ export function jobChecks(
       : [];
 
   // Canned drilling cycles: the hobby controllers (GRBL, FluidNC — the
-  // listed machines run them) don't take them.
+  // listed machines run them) don't take them. A controller picked that
+  // doesn't gets them as moves; one that does runs them.
   const listedMachine =
     (model.gcode?.machine ?? DEFAULT_MACHINE) !== CUSTOM_MACHINE;
-  const cycles: JobWarning[] = cutOperations(listed)
+  const unknownController =
+    resolveGcodeOptions(model.gcode).controller === 'generic';
+  const cycles: JobWarning[] = (unknownController ? cutOperations(listed) : [])
     .filter(
       (op: any) =>
         !op.disabled && op.type === 'drill' && op.output === 'cycles',
     )
     .map((op) => ({
       level: listedMachine ? ('warning' as const) : ('note' as const),
-      text: `${name(op)}: written as canned cycles (G81–G83), which GRBL and FluidNC don't run: pick plain moves unless your controller takes them (LinuxCNC, Mach)`,
+      text: `${name(op)}: written as canned cycles (G81–G83), which GRBL and FluidNC don't run: pick your controller in the G-code settings (or plain moves)`,
       operationId: op.id,
     }));
 

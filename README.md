@@ -86,7 +86,7 @@ An operation can also be **wrapped round the stock**: draw it on the stock's sur
 
 ### G-code options
 
-Safe height, default feeds, rapid speed (for the time estimate), tool changes (`T<n> M6`, a pause with `M0` to change by hand, or none), spindle control with a spin-up wait, a `G90 G21 G17` header, returning to X0 Y0, operation comments, arcs as `G2`/`G3`, shortening the travel between cuts, decimals and the curve and geometry precision. The machine — a listed one, or a custom one with its spindle range, top feeds and collet nut set by hand — sets the limits the feeds & speeds calculator works within.
+Safe height, default feeds, rapid speed (for the time estimate), tool changes (`T<n> M6`, a pause with `M0` to change by hand, or none), spindle control with a spin-up wait, a `G90 G21 G17` header, returning to X0 Y0, operation comments, arcs as `G2`/`G3`, shortening the travel between cuts, decimals and the curve and geometry precision. The machine — a listed one, or a custom one with its spindle range, top feeds and collet nut set by hand — sets the limits the feeds & speeds calculator works within. The **controller** (FluidNC, grbl, LinuxCNC, or not said) has the G-code written so it runs there: FluidNC and grbl get drilling cycles as plain moves. Every line stays within 127 characters, the most FluidNC reads.
 
 ### Sending to cncjs
 

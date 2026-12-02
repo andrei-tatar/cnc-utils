@@ -24,6 +24,42 @@ export function anchorPoint(
   return { x: at(box.minX, box.maxX, ax), y: at(box.minY, box.maxY, ay) };
 }
 
+export type ControllerId = 'generic' | 'fluidnc' | 'grbl' | 'linuxcnc';
+
+/** What a controller takes of the G-code the app can write. */
+export type Controller = {
+  id: ControllerId;
+  name: string;
+  /** Runs canned drilling cycles (G81 / G82 / G83 / G73, G98, G80). */
+  cannedCycles: boolean;
+};
+
+/**
+ * The controllers the G-code can be written for. `generic` writes what's
+ * asked for, as before there was a choice (a job check warns of canned
+ * cycles).
+ */
+export const CONTROLLERS: readonly Controller[] = [
+  { id: 'generic', name: 'other / not said', cannedCycles: true },
+  // Neither parses G81–G83 (an unsupported command: the job stops).
+  { id: 'fluidnc', name: 'FluidNC', cannedCycles: false },
+  {
+    id: 'grbl',
+    name: 'grbl (and grblHAL without cycles)',
+    cannedCycles: false,
+  },
+  { id: 'linuxcnc', name: 'LinuxCNC', cannedCycles: true },
+];
+
+/** The controller `options` are written for (`generic` when unknown). */
+export function controllerOf(
+  options: Pick<GcodeOptions, 'controller'> | null | undefined,
+): Controller {
+  return (
+    CONTROLLERS.find((c) => c.id === options?.controller) ?? CONTROLLERS[0]
+  );
+}
+
 /** Project-wide settings for the generated G-code. */
 export type GcodeOptions = {
   /**
@@ -37,6 +73,12 @@ export type GcodeOptions = {
    * picked machine's (the editor shows them, read-only).
    */
   machineSpecs?: Partial<MachineSpecs>;
+  /**
+   * The controller running the G-code (an id in `CONTROLLERS`): what it
+   * doesn't take is written another way (canned cycles as plain moves).
+   * Not a routing input: only the writing out follows it.
+   */
+  controller: ControllerId;
   /** Height for rapid moves and tool changes, in mm above the stock. */
   safetyHeight: number;
   /** Default cutting feed rate (mm/min), for tools without their own. */
@@ -124,6 +166,7 @@ export type GcodeOptions = {
 export const DEFAULT_GCODE_OPTIONS: GcodeOptions = {
   machine: DEFAULT_MACHINE,
   machineSpecs: machineSpecs(machineById(DEFAULT_MACHINE)),
+  controller: 'generic',
   safetyHeight: 5,
   carveFeedRate: 1200,
   plungeFeedRate: 300,

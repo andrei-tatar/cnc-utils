@@ -1,4 +1,9 @@
-import { Box, GcodeOptions, resolveGcodeOptions } from './gcode-options';
+import {
+  Box,
+  controllerOf,
+  GcodeOptions,
+  resolveGcodeOptions,
+} from './gcode-options';
 import { fitArcs } from './arc-fit';
 import { arcOf, polygonsBounds, segmentPoints } from './arcs';
 import {
@@ -358,7 +363,10 @@ export class GCodeBuilder {
       options,
       {
         line: (text) => gcode.push(text),
-        cycle: (text) => gcode.push(text),
+        // A controller without canned cycles gets the moves they make.
+        ...(controllerOf(o).cannedCycles && {
+          cycle: (text: string) => gcode.push(text),
+        }),
         move: (code, changed) => gcode.push(moveText(o, code, changed)),
       },
       o.arcs,
@@ -497,14 +505,17 @@ export class GCodeBuilder {
           turned = true;
           tail = null;
         },
-        cycle: (text, hole) => {
-          const start = startFrom(local(last));
-          last = { ...last, x: hole.x, y: hole.y, z: hole.top };
-          push(local(last));
-          push(local({ ...last, z: hole.bottom }));
-          push(local(last));
-          addLine(text, start);
-        },
+        // (As `build` writes them.)
+        cycle: !controllerOf(o).cannedCycles
+          ? undefined
+          : (text, hole) => {
+              const start = startFrom(local(last));
+              last = { ...last, x: hole.x, y: hole.y, z: hole.top };
+              push(local(last));
+              push(local({ ...last, z: hole.bottom }));
+              push(local(last));
+              addLine(text, start);
+            },
         move: (code, changed, at) => {
           const text = moveText(o, code, changed);
           const turning = turned;

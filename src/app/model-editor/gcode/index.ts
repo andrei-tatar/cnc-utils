@@ -1,5 +1,6 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import {
+  CONTROLLERS,
   DEFAULT_GCODE_OPTIONS,
   GcodeOptions,
 } from '../../../cam/gcode-options';
@@ -123,6 +124,18 @@ export const field: FormlyFieldConfig = {
           ],
         },
       ],
+    },
+    {
+      key: 'controller',
+      type: 'enum',
+      defaultValue: d.controller,
+      props: {
+        label: 'controller',
+        description:
+          'what runs the G-code: what it doesn’t take is written another way (FluidNC and grbl get drilling cycles as plain moves)',
+        required: true,
+        options: CONTROLLERS.map((c) => ({ value: c.id, label: c.name })),
+      },
     },
     {
       wrappers: ['group'],

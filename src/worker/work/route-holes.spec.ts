@@ -78,6 +78,36 @@ describe('drilling', () => {
     );
   });
 
+  for (const controller of ['fluidnc', 'grbl'] as const) {
+    it(`writes canned cycles as moves for ${controller}, which doesn't run them`, async () => {
+      const builder = await routeDrill(points, {
+        ...drillDefaults,
+        peck: 2,
+        cycles: true,
+      });
+      const gcode = builder.build({ header: false, arcs: false, controller });
+      expect(gcode).not.toMatch(/\bG(8[0-3]|73|98)\b/);
+      // The moves G83 makes: pecks of 2 counted from R (1), to -6 in each.
+      expect(gcode.match(/^G1 Z-?\d/gm)?.length).toBe(8);
+      expect(gcode.match(/^G1 Z-6\b/gm)?.length).toBe(2);
+      // And the G-code panel lists those very lines.
+      expect(
+        builder.toListing({ header: false, arcs: false, controller }).lines,
+      ).toEqual(gcode.split('\n'));
+    });
+  }
+
+  it('keeps canned cycles for LinuxCNC', async () => {
+    const builder = await routeDrill(points, {
+      ...drillDefaults,
+      cycles: true,
+    });
+    const options = { header: false, controller: 'linuxcnc' as const };
+    const gcode = builder.build(options);
+    expect(gcode).toMatch(/^G98 G81 /m);
+    expect(builder.toListing(options).lines).toEqual(gcode.split('\n'));
+  });
+
   it('previews canned cycles as the moves they make', async () => {
     const paths = (
       await routeDrill(points, { ...drillDefaults, cycles: true })

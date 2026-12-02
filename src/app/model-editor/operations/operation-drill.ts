@@ -1,6 +1,8 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { numberIn } from '../variables/field';
 import { allTools } from '../tools';
+import { controllerOf } from '../../../cam/gcode-options';
+import { rootModel } from '../shapes/describe';
 
 /** Drill holes at the shape's points (and, if asked, outline centres). */
 export interface ModelType {
@@ -125,6 +127,15 @@ const field: FormlyFieldConfig = {
           { value: 'moves', label: 'moves (works everywhere, e.g. GRBL)' },
           { value: 'cycles', label: 'canned cycles (G81 / G82 / G83 / G73)' },
         ],
+      },
+      expressions: {
+        // The controller picked doesn't run them: written as moves anyway.
+        'props.description': (field: FormlyFieldConfig) => {
+          const controller = controllerOf(rootModel(field)?.gcode);
+          return field.model?.output === 'cycles' && !controller.cannedCycles
+            ? `${controller.name} doesn’t run canned cycles: written as moves`
+            : undefined;
+        },
       },
     },
   ],
