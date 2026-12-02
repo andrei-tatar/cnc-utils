@@ -1,4 +1,12 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldWrapper, FormlyFieldConfig } from '@ngx-formly/core';
 
 /**
@@ -58,7 +66,7 @@ import { FieldWrapper, FormlyFieldConfig } from '@ngx-formly/core';
       }
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="group">
       <div
@@ -91,10 +99,18 @@ import { FieldWrapper, FormlyFieldConfig } from '@ngx-formly/core';
 export class GroupWrapperComponent extends FieldWrapper implements OnInit {
   open = true;
 
+  private readonly changes = inject(ChangeDetectorRef);
+  private readonly destroyed = inject(DestroyRef);
+
   ngOnInit() {
     if (this.props['collapsible']) {
       this.open = !!this.props['startOpen']?.(this.field.model);
     }
+    // Whether something in it needs fixing follows its fields, which can
+    // turn invalid from elsewhere (a variable they use).
+    this.form.root.statusChanges
+      .pipe(takeUntilDestroyed(this.destroyed))
+      .subscribe(() => this.changes.markForCheck());
   }
 
   /** Whether a shown field in `field` (keyed or not) needs fixing. */

@@ -81,7 +81,7 @@ import { readFile } from '../../../util';
       color: var(--bs-danger);
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       type="button"

@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   inject,
   OnDestroy,
@@ -37,7 +38,7 @@ import {
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'formly-field-number',
   imports: [ExpressionEditorComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .result {
       font-variant-numeric: tabular-nums;
@@ -82,6 +83,7 @@ export class NumberTypeComponent
   /** What's in the box (kept while typing, e.g. "1." or "a *"). */
   text = '';
   private readonly modals = inject(NgbModal);
+  private readonly changes = inject(ChangeDetectorRef);
   private subscription?: Subscription;
 
   ngOnInit() {
@@ -90,8 +92,18 @@ export class NumberTypeComponent
     this.subscription = this.formControl.valueChanges.subscribe((value) => {
       if (toNumberInput(this.text) !== value) {
         this.text = formatNumberInput(value);
+        this.changes.markForCheck();
       }
     });
+    // An expression's value (and whether it can be worked out) follows the
+    // variables, which change elsewhere in the form; a plain number doesn't.
+    this.subscription.add(
+      this.form.root.valueChanges.subscribe(() => {
+        if (typeof this.formControl.value === 'string') {
+          this.changes.markForCheck();
+        }
+      }),
+    );
   }
 
   ngOnDestroy() {

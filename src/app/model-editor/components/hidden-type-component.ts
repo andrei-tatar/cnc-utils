@@ -6,7 +6,7 @@ import { FieldType } from '@ngx-formly/bootstrap/form-field';
 @Component({
   imports: [FormlyModule, NgbCollapseModule],
   styles: ``,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: ``,
 })
 export class HiddenTypeComponent extends FieldType {}

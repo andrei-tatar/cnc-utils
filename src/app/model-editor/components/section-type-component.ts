@@ -96,7 +96,7 @@ import {
       }
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="section" [style.--accent-base]="props['accent']">
       <div

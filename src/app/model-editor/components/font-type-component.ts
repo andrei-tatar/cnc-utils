@@ -265,7 +265,7 @@ function previewFamily(id: string, weight: number, style: string) {
       color: var(--bs-secondary-color);
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       type="button"
