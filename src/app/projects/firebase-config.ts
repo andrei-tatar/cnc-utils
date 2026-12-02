@@ -10,11 +10,3 @@ export const FIREBASE_CONFIG = {
     'https://cnc-utils-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'cnc-utils',
 };
-
-/**
- * The reCAPTCHA Enterprise site key App Check uses (Firebase console → App
- * Check → the web app), so only this app — not a script with a user's
- * token — can use the database. Empty: App Check isn't used. Once it's
- * set and deployed, turn on enforcement for the Realtime Database there.
- */
-export const APP_CHECK_SITE_KEY = '';
