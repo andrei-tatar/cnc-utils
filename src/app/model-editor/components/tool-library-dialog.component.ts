@@ -148,7 +148,7 @@ import { readFile } from '../../../util';
       justify-content: space-between;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
   template: `
     <div class="modal-header">

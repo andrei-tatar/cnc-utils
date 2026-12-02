@@ -57,7 +57,7 @@ import { LONG_LINK, TOO_LONG_LINK } from '../share-link';
       padding-top: 0;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="modal-header">
       <h2 class="modal-title" id="share-link-title">Share link</h2>

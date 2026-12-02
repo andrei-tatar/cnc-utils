@@ -91,7 +91,7 @@ type Status =
       padding-top: 0;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (submit)="$event.preventDefault(); editing() && apply()">
       <div class="modal-header">

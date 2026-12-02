@@ -39,7 +39,7 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
       padding-top: 0;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (submit)="$event.preventDefault(); save()">
       <div class="modal-header">

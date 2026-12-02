@@ -26,7 +26,7 @@ import { shapeLabel } from '../shapes/describe';
  */
 @Component({
   selector: 'app-import-parts-dialog',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
   styles: `
     .modal-header {

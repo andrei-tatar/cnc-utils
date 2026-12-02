@@ -65,7 +65,7 @@ import {
       color: var(--bs-secondary-color);
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="modal-header">
       <h2 class="modal-title" id="expression-title">{{ title }}</h2>

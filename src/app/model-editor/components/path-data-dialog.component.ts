@@ -80,7 +80,7 @@ import { parsePathData } from '../../../cam/path-commands';
       color: var(--bs-secondary-color);
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="modal-header">
       <h2 class="modal-title" id="path-data-title">Import path data</h2>
