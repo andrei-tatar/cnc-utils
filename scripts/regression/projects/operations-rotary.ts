@@ -196,4 +196,128 @@ export default [
       }),
     }),
   },
+  {
+    name: 'relief-model-around-short-bit',
+    covers:
+      'the shank and collet nut checked on a rotary axis (wrapped): relief-model-around with a ball nose of 6 mm flutes sticking out 10 mm, and the end mill with 6 mm flutes — the nut comes down onto the stock round the model, the shank into what the roughing leaves',
+    model: project({
+      shapes: [
+        {
+          id: 's-model',
+          expanded: false,
+          type: 'model',
+          modelFile: pyramidStl(),
+          transforms: [
+            {
+              id: 't-align',
+              expanded: false,
+              type: 'align',
+              alignX: 'left',
+              alignXTo: 20,
+              alignY: 'middle',
+              alignYTo: 0,
+              alignZ: 'top',
+              alignZTo: -5,
+            },
+          ],
+        },
+      ],
+      tools: [
+        { ...em6, fluteLength: 6 },
+        { ...ball3, fluteLength: 6, stickout: 10 },
+      ],
+      operations: [
+        reliefRough('o-rough', 't-em6', 'o-relief', { depthPerStep: 4 }),
+        {
+          ...relief('o-relief', 't-ball', '', '', {
+            reliefSource: 'model',
+            modelShapeId: 's-model',
+            modelTurns: true,
+            reliefMargin: 3,
+            reliefDepth: 12,
+            sampleStep: 0.25,
+            toolEngagement: 0.2,
+          }),
+          wrap: true,
+        },
+      ],
+      stock: resolveStock({
+        enabled: true,
+        mount: 'rotary',
+        rotaryAlong: 'x',
+        shape: 'cylinder',
+        diameter: 40,
+        width: 60,
+        x: 0,
+        y: -20,
+        zZero: 'axis',
+      }),
+    }),
+  },
+  {
+    name: 'relief-model-indexed-short-bit',
+    covers:
+      'the shank and collet nut checked on a rotary axis (indexed): the STL pyramid turning with a Ø40 cylinder along X, carved from the top at 0° and again at 180° (a rotate step between), 14 deep at most; a ball nose of 8 mm flutes sticking out 12 mm, so its nut comes down onto the blank beside the deep cuts',
+    model: project({
+      shapes: [
+        {
+          id: 's-model',
+          expanded: false,
+          type: 'model',
+          modelFile: pyramidStl(),
+          transforms: [
+            {
+              id: 't-align',
+              expanded: false,
+              type: 'align',
+              alignX: 'left',
+              alignXTo: 20,
+              alignY: 'middle',
+              alignYTo: 0,
+              alignZ: 'top',
+              alignZTo: -6,
+            },
+          ],
+        },
+      ],
+      tools: [{ ...ball3, fluteLength: 8, stickout: 12 }],
+      operations: [
+        relief('o-top', 't-ball', '', '', {
+          reliefSource: 'model',
+          modelShapeId: 's-model',
+          modelTurns: true,
+          reliefMargin: 3,
+          reliefDepth: 14,
+          sampleStep: 0.25,
+          toolEngagement: 0.25,
+        }),
+        {
+          id: 'o-turn',
+          expanded: false,
+          type: 'rotate',
+          angle: 180,
+        } as Operation,
+        relief('o-bottom', 't-ball', '', '', {
+          reliefSource: 'model',
+          modelShapeId: 's-model',
+          modelTurns: true,
+          reliefMargin: 3,
+          reliefDepth: 14,
+          sampleStep: 0.25,
+          toolEngagement: 0.25,
+        }),
+      ],
+      stock: resolveStock({
+        enabled: true,
+        mount: 'rotary',
+        rotaryAlong: 'x',
+        shape: 'cylinder',
+        diameter: 40,
+        width: 60,
+        x: 0,
+        y: -20,
+        zZero: 'axis',
+      }),
+    }),
+  },
 ] satisfies Fixture[];

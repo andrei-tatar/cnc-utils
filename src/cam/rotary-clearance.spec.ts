@@ -75,7 +75,7 @@ describe('checkRotaryClearances', () => {
       rotary,
       block,
       chuck,
-    );
+    ).problems;
     expect(problems.map((p) => p.kind)).toEqual(['chuck']);
     expect(problems[0].depth).toBeCloseTo(15, 0);
   });
@@ -93,7 +93,7 @@ describe('checkRotaryClearances', () => {
         rotary,
         block,
         chuck,
-      ),
+      ).problems,
     ).toEqual([]);
   });
 
@@ -114,7 +114,7 @@ describe('checkRotaryClearances', () => {
       rotary,
       block,
       chuck,
-    );
+    ).problems;
     expect(problems.map((p) => p.kind)).toEqual(['chuck']);
   });
 
@@ -134,7 +134,7 @@ describe('checkRotaryClearances', () => {
       rotary,
       block,
       [],
-    );
+    ).problems;
     expect(problems.map((p) => p.kind)).toEqual(['rapid']);
     expect(problems[0].depth).toBeGreaterThan(2);
   });
@@ -152,7 +152,7 @@ describe('checkRotaryClearances', () => {
       ]),
     ];
     expect(
-      checkRotaryClearances(slot, tools, rotary, block, []).filter(
+      checkRotaryClearances(slot, tools, rotary, block, []).problems.filter(
         (p) => p.kind === 'rapid',
       ),
     ).toEqual([]);
@@ -169,9 +169,128 @@ describe('checkRotaryClearances', () => {
       ),
     ];
     expect(
-      checkRotaryClearances(turned, tools, rotary, block, []).map(
+      checkRotaryClearances(turned, tools, rotary, block, []).problems.map(
         (p) => p.kind,
       ),
     ).toEqual(['rapid']);
+  });
+
+  // A Ø6 end mill with 10 mm of flutes, 20 mm out of a Ø35 collet nut.
+  const bit = {
+    op: {
+      bitType: 'end-mill' as const,
+      diameter: 6,
+      fluteLength: 10,
+      stickout: 20,
+    },
+  };
+  const kinds = (report: { problems: { kind: string }[] }) =>
+    report.problems.map((p) => p.kind).sort();
+
+  it('finds uncut material above the flutes, going sideways deep', () => {
+    const report = checkRotaryClearances(
+      [
+        path('carve', [
+          { x: 20, y: 0, z: 0 },
+          { x: 20, y: 0, z: -15 },
+          { x: 40, y: 0, z: -15 },
+        ]),
+      ],
+      bit,
+      rotary,
+      block,
+      [],
+    );
+    expect(report.shankChecked).toEqual(['op']);
+    const shank = report.problems.find((p) => p.kind === 'shank')!;
+    // The top is 15 mm above the tip, the flutes reach 10 of it.
+    expect(shank.depth).toBeGreaterThan(4);
+    expect(shank.depth).toBeLessThan(5.2);
+  });
+
+  it('lets the shank follow the flutes down a plunge', () => {
+    const report = checkRotaryClearances(
+      [
+        path('carve', [
+          { x: 20, y: 0, z: 0 },
+          { x: 20, y: 0, z: -15 },
+        ]),
+      ],
+      bit,
+      rotary,
+      block,
+      [],
+    );
+    expect(kinds(report)).toEqual([]);
+  });
+
+  it('finds the collet nut coming down onto the blank, at any angle', () => {
+    for (const angle of [0, 90]) {
+      const report = checkRotaryClearances(
+        [
+          path(
+            'carve',
+            [
+              { x: 30, y: 0, z: 0 },
+              { x: 30, y: 0, z: -25 },
+              { x: 50, y: 0, z: -25 },
+            ],
+            angle,
+          ),
+        ],
+        bit,
+        rotary,
+        block,
+        [],
+        250_000,
+        35,
+      );
+      const nut = report.problems.find((p) => p.kind === 'holder')!;
+      // Its face is 5 mm under the top, over the axis.
+      expect(nut.depth).withContext(`${angle}°`).toBeGreaterThan(4);
+      expect(nut.depth).withContext(`${angle}°`).toBeLessThan(5.2);
+    }
+    // Not as deep: clear.
+    const shallow = checkRotaryClearances(
+      [
+        path('carve', [
+          { x: 30, y: 0, z: 0 },
+          { x: 30, y: 0, z: -8 },
+          { x: 50, y: 0, z: -8 },
+        ]),
+      ],
+      bit,
+      rotary,
+      block,
+      [],
+      250_000,
+      35,
+    );
+    expect(kinds(shallow)).toEqual([]);
+  });
+
+  it('points the bit at the axis when wrapped', () => {
+    // 12 mm below the surface, sticking out 10: the nut's face 2 mm in.
+    const wrapped: CamPath = {
+      ...path('carve', [
+        { x: 30, y: 0, z: 0 },
+        { x: 30, y: 0, z: -12 },
+        { x: 50, y: 0, z: -12 },
+      ]),
+      wrapped: true,
+      rotation: 0,
+    };
+    const report = checkRotaryClearances(
+      [wrapped],
+      { op: { ...bit.op, stickout: 10 } },
+      rotary,
+      block,
+      [],
+      250_000,
+      35,
+    );
+    const nut = report.problems.find((p) => p.kind === 'holder')!;
+    expect(nut.depth).toBeGreaterThan(1);
+    expect(nut.depth).toBeLessThan(2.2);
   });
 });

@@ -8,7 +8,7 @@ import {
 } from './simulate';
 import { CamPath, CamPoint3 } from './types';
 import type { Rotary } from './rotary';
-import { AxisHolder, checkRotaryClearances } from './rotary-clearance';
+import { AxisHolder, checkRotaryClearances, plunged } from './rotary-clearance';
 
 /** A bit, as far as what it can hit goes. */
 export type ClearanceTool = SimulatedTool & {
@@ -63,8 +63,8 @@ const HOLDER_STEP = 2;
  * into uncut material, the shank above the flutes and the collet nut
  * (`holderDiameter` across) on the material. Only for a job cut from above
  * as it lies (none of its paths turned or wrapped); one cut from more
- * than one side (`sides`) is checked for rapids and what holds the blank
- * only (`checkRotaryClearances`).
+ * than one side (`sides`) by `checkRotaryClearances`, which also checks
+ * what holds the blank.
  */
 export function checkClearances(
   paths: CamPath[],
@@ -76,18 +76,17 @@ export function checkClearances(
 ): ClearanceReport {
   const report: ClearanceReport = { problems: [], shankChecked: [] };
   // Cut from more than one side (or a stock on a rotary axis, turned or
-  // not): rapids and what holds the blank (the shank and nut aren't
-  // looked at).
+  // not): over the material every side's cuts leave.
   if (sides) {
-    report.problems = checkRotaryClearances(
+    return checkRotaryClearances(
       paths,
       tools,
       sides.rotary,
       stock,
       sides.holders,
       maxCells,
+      holderDiameter,
     );
-    return report;
   }
   if (paths.some((p) => p.rotation !== undefined || p.wrapped)) {
     return report;
@@ -149,7 +148,8 @@ export function checkClearances(
       // Before this move cuts: what's there above the bit.
       if ((flutes || stickout) && since >= HOLDER_STEP) {
         since = 0;
-        if (flutes) {
+        // Down a plunge the shank follows the flutes into what they cut.
+        if (flutes && !plunged(points, i)) {
           const above = aboveBit(
             map,
             { ...p, z: p.z + flutes },

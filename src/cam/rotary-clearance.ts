@@ -1,4 +1,8 @@
-import type { ClearanceProblem, ClearanceTool } from './clearance';
+import type {
+  ClearanceProblem,
+  ClearanceReport,
+  ClearanceTool,
+} from './clearance';
 import {
   distanceToAxis,
   operationPointOnBlank,
@@ -42,6 +46,15 @@ const TOLERANCE = 0.1;
 const HOLDER_STEP = 1;
 /** Directions round the bit's end that rapids are looked at in. */
 const RING = 6;
+/**
+ * The shank and the collet nut are looked at about this often along a cut
+ * (mm), and what's above them this finely (mm across, mm up).
+ */
+const BIT_STEP = 2;
+const SHANK_SPACING = 1;
+const NUT_SPACING = 2.5;
+const SHANK_RISE = 0.5;
+const NUT_RISE = 1;
 
 /**
  * The chuck and tailstock a blank on a rotary axis is held by, where the
@@ -81,9 +94,12 @@ export function axisHolders(stock: StockOptions): AxisHolder[] {
  * axis, or the board turned over (`rotary`: `flipAxis`) — in order over
  * the blank (`stock`, at 0°), cutting as it goes in each angle's frame
  * (see `rotaryHeightmap`), and finds rapids into material no cut has
- * cleared yet, whichever angle cut it, and moves of the bit into what holds
- * the blank (`holders`). The bit's end is looked at at its tip and round
- * its edge; wrapped, at its tip.
+ * cleared yet, whichever angle cut it, moves of the bit into what holds
+ * the blank (`holders`), and, as it cuts, material left above its flutes
+ * (the shank would rub) and under its collet nut (`holderDiameter` across,
+ * the tool's `stickout` above the tip) — the bit standing in its own frame,
+ * or pointing at the axis when wrapped. The bit's end is looked at at its
+ * tip and round its edge; wrapped, at its tip.
  */
 export function checkRotaryClearances(
   paths: CamPath[],
@@ -92,7 +108,8 @@ export function checkRotaryClearances(
   stock: SimulatedStock,
   holders: AxisHolder[],
   maxCells = 250_000,
-): ClearanceProblem[] {
+  holderDiameter = 0,
+): ClearanceReport {
   // A heightmap for each angle cut at, all blank to start with.
   const keys = [
     ...new Set(paths.filter((p) => p.type === 'carve').map(frameKey)),
@@ -139,14 +156,70 @@ export function checkRotaryClearances(
     }
   };
 
-  /** How far into the material a point of `path` is (≤ 0: clear). */
-  const depthAt = (path: CamPath, p: CamPoint3) => {
-    const q = path.wrapped
+  /** A point of `path` (its frame) on the blank. */
+  const onBlank = (path: CamPath, p: CamPoint3) =>
+    path.wrapped
       ? wrappedPointOnBlank(rotary, path.rotation ?? 0, p)
       : operationPointOnBlank(rotary, path.rotation ?? 0, p);
+
+  /** How far into the material a point of `path` is (≤ 0: clear). */
+  const depthAt = (path: CamPath, p: CamPoint3) => {
+    const q = onBlank(path, p);
     if (distanceToAxis(rotary, q) > outermost + TOLERANCE) return -Infinity;
     return inside(q.x, q.y, q.z);
   };
+
+  /**
+   * How high material stands in a cylinder `radius` round the bit at `p`
+   * (of `path`), from `start` above its tip up: how far above `start` it
+   * reaches, at most (negative: none). Looked at down columns `spacing`
+   * apart, `rise` at a time from where the cylinder leaves the circle the
+   * blank turns in.
+   */
+  const materialAbove = (
+    path: CamPath,
+    p: CamPoint3,
+    start: number,
+    radius: number,
+    spacing: number,
+    rise: number,
+  ) => {
+    const bit = bitOnBlank(rotary, p, (q) => onBlank(path, q));
+    // Where the bit's axis is from the rotary axis: `w` up it, `s` across.
+    const { w, s } = bit;
+    const side = Math.max(0, Math.abs(s) - radius);
+    // Nowhere in the cylinder is within the blank's circle.
+    if (side >= outermost) return -Infinity;
+    const base = w + start;
+    if (base >= 0 && Math.hypot(side, base) >= outermost - TOLERANCE) {
+      return -Infinity;
+    }
+    const top = -w + Math.sqrt(outermost * outermost - side * side);
+    let worst = -Infinity;
+    for (const [a, b] of disc(radius, spacing)) {
+      // From the top down: the first material met is the highest.
+      // Only higher than found already in another column.
+      const floor = start + Math.max(0, worst);
+      for (let h = top; h > floor; h -= rise) {
+        const q = bit.at(h, a, b);
+        if (inside(q.x, q.y, q.z) > TOLERANCE) {
+          // Narrowed down between this step and the one above it.
+          let low = h;
+          let high = h + rise;
+          for (let k = 0; k < 4; k++) {
+            const mid = (low + high) / 2;
+            const m = bit.at(mid, a, b);
+            if (inside(m.x, m.y, m.z) > TOLERANCE) low = mid;
+            else high = mid;
+          }
+          worst = Math.max(worst, low - start);
+          break;
+        }
+      }
+    }
+    return worst;
+  };
+  const shankChecked = new Set<string>();
 
   for (const path of paths) {
     const id = path.sourceOperationId ?? '';
@@ -208,7 +281,48 @@ export function checkRotaryClearances(
     const map = maps.get(frameKey(path));
     if (!map || !tool || !(r > 0)) continue;
     const profile = toolProfile(tool);
-    for (let i = 1; i < points.length; i++) {
+    const flutes =
+      tool.fluteLength && tool.fluteLength > 0 ? tool.fluteLength : 0;
+    const stickout =
+      tool.stickout && tool.stickout > 0 && holderDiameter > 0
+        ? tool.stickout
+        : 0;
+    if (flutes) shankChecked.add(id);
+    let since = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      if (i > 0) {
+        const q = points[i - 1];
+        since += Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+      }
+      // Before this move cuts: what's there above the bit.
+      if ((flutes || stickout) && since >= BIT_STEP) {
+        since = 0;
+        // Down a plunge the shank follows the flutes into what they cut.
+        if (flutes && !plunged(points, i)) {
+          const above = materialAbove(
+            path,
+            p,
+            flutes,
+            Math.max(0, r - 2.5 * cell),
+            SHANK_SPACING,
+            SHANK_RISE,
+          );
+          if (above > TOLERANCE) note(id, 'shank', above, p);
+        }
+        if (stickout) {
+          const above = materialAbove(
+            path,
+            p,
+            stickout,
+            holderDiameter / 2,
+            NUT_SPACING,
+            NUT_RISE,
+          );
+          if (above > TOLERANCE) note(id, 'holder', above, p);
+        }
+      }
+      if (i === 0) continue;
       if (path.wrapped) {
         sweepWrapped(map, points[i - 1], points[i], r, profile, rotary);
       } else {
@@ -216,7 +330,69 @@ export function checkRotaryClearances(
       }
     }
   }
-  return [...found.values()];
+  return { problems: [...found.values()], shankChecked: [...shankChecked] };
+}
+
+/**
+ * The bit standing at `p` (a path's point; `toBlank` takes its frame to
+ * the blank): where its axis is from the rotary axis — `w` up the bit (from
+ * level with the axis), `s` across both — and `at(h, a, b)`, the point `h`
+ * up the bit from its tip, `a` along the rotary axis and `b` across both.
+ * The bit's up is square to the rotary axis whatever the frame (an angle
+ * turned to, or wrapped: pointing at the axis).
+ */
+export function bitOnBlank(
+  rotary: Rotary,
+  p: CamPoint3,
+  toBlank: (q: CamPoint3) => CamPoint3,
+) {
+  const tip = toBlank(p);
+  const above = toBlank({ ...p, z: p.z + 1 });
+  const alongX = rotary.along === 'x';
+  // In the plane across the axis: (across, Z) from the axis.
+  const u = [
+    (alongX ? tip.y : tip.x) - rotary.across,
+    tip.z + rotary.halfThickness,
+  ];
+  let up = [
+    (alongX ? above.y : above.x) - (alongX ? tip.y : tip.x),
+    above.z - tip.z,
+  ];
+  const length = Math.hypot(up[0], up[1]) || 1;
+  up = [up[0] / length, up[1] / length];
+  // Square to it, in that plane.
+  const cross = [-up[1], up[0]];
+  const w = u[0] * up[0] + u[1] * up[1];
+  const s = u[0] * cross[0] + u[1] * cross[1];
+  return {
+    w,
+    s,
+    at(h: number, a: number, b: number): CamPoint3 {
+      const acrossBy = up[0] * h + cross[0] * b;
+      const zBy = up[1] * h + cross[1] * b;
+      return alongX
+        ? { x: tip.x + a, y: tip.y + acrossBy, z: tip.z + zBy }
+        : { x: tip.x + acrossBy, y: tip.y + a, z: tip.z + zBy };
+    },
+  };
+}
+
+/**
+ * Points of a disc `radius` round its centre, about `spacing` apart:
+ * the centre, then rings out to its edge.
+ */
+function disc(radius: number, spacing: number): [number, number][] {
+  const points: [number, number][] = [[0, 0]];
+  const rings = Math.ceil(radius / spacing);
+  for (let k = 1; k <= rings; k++) {
+    const ring = (radius * k) / rings;
+    const count = Math.max(6, Math.ceil((2 * Math.PI * ring) / spacing));
+    for (let j = 0; j < count; j++) {
+      const angle = (2 * Math.PI * j) / count;
+      points.push([ring * Math.cos(angle), ring * Math.sin(angle)]);
+    }
+  }
+  return points;
 }
 
 /**
@@ -274,4 +450,15 @@ function intoHolder(
     }
   }
   return worst;
+}
+
+/**
+ * Whether `points[i]` is reached going down more than sideways (a plunge,
+ * a steep ramp): the flutes went ahead of the shank all the way.
+ */
+export function plunged(points: CamPoint3[], i: number): boolean {
+  if (i === 0) return false;
+  const a = points[i - 1];
+  const b = points[i];
+  return a.z - b.z > Math.hypot(b.x - a.x, b.y - a.y);
 }

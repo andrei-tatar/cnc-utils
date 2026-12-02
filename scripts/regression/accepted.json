@@ -431,5 +431,11 @@
   },
   "shape-copy-loop": {
     "runs": "Master waits on the loop forever (every shape with it) and times out; the loop's shapes are now left empty with a warning, and the rest is made and cut."
+  },
+  "relief-model-around-short-bit": {
+    "warnings": "The shank and collet nut are now checked on a rotary axis: the ball nose's nut comes 1.9 mm down onto the stock round the model (wrapped), and the flutes notes say where earlier cuts cleared the way."
+  },
+  "relief-model-indexed-short-bit": {
+    "warnings": "The shank and collet nut are now checked on a rotary axis: at 0° and 180° the nut comes 1.9 mm onto the blank, and uncut material rises 5.9 mm above the 8 mm flutes."
   }
 }

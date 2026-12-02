@@ -66,7 +66,7 @@
                 {
                   "type": "bundle",
                   "name": "main-worker",
-                  "maximumWarning": "350kB",
+                  "maximumWarning": "360kB",
                   "maximumError": "500kB"
                 },
                 {
