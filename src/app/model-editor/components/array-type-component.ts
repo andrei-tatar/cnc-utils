@@ -611,7 +611,7 @@ export const FILTER_FROM = 8;
       }
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (only) {
       <!-- A dialog's draft of the list: just the item it edits. -->
@@ -1200,6 +1200,8 @@ export class ArrayTypeComponent
     });
     this.dialogRef = ref;
     this.draft = draft;
+    // (Reached after an await when adding: not from an event of its own.)
+    this.changes.markForCheck();
     const closed = (saved: boolean) => {
       if (this.dialogRef === ref) {
         this.dialogRef = undefined;
