@@ -132,7 +132,7 @@ describe('editing a shape in the preview', () => {
     // A relative point dragged: relative to where its command starts.
     const moved = movePoint(raw, 'p', editing.handles[4], { x: 22, y: 12 });
     expect((moved.shapes[0] as any).pathCommands[2]).toEqual(
-      jasmine.objectContaining({ x: 7, y: 2, x1: 0, y1: 5 }),
+      expect.objectContaining({ x: 7, y: 2, x1: 0, y1: 5 }),
     );
     // V only moves up and down.
     const v = movePoint(raw, 'p', editing.handles[5], { x: 99, y: 25 });
@@ -159,7 +159,7 @@ describe('editing a shape in the preview', () => {
     const again = moveShape(plain, 'p', 1, 1, ids);
     expect((again.shapes[0] as any).transforms.length).toBe(1);
     expect((again.shapes[0] as any).transforms[0]).toEqual(
-      jasmine.objectContaining({ translateX: 3.35, translateY: 0 }),
+      expect.objectContaining({ translateX: 3.35, translateY: 0 }),
     );
     // Behind a move written as an expression: a new one.
     const expression = model([
@@ -195,12 +195,12 @@ describe('pickShape', () => {
 
   it('opens another shape, closing the operation', () => {
     const picked: any = pickShape(model(true), 'b');
-    expect(picked.shapes.find((s: any) => s.id === 'b').expanded).toBeTrue();
-    expect(picked.operations[0].expanded).toBeFalse();
+    expect(picked.shapes.find((s: any) => s.id === 'b').expanded).toBe(true);
+    expect(picked.operations[0].expanded).toBe(false);
   });
 
   it('opens the shape clicked when no operation is open', () => {
     const picked: any = pickShape(model(false), 'a');
-    expect(picked.shapes[0].expanded).toBeTrue();
+    expect(picked.shapes[0].expanded).toBe(true);
   });
 });

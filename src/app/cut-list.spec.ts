@@ -17,7 +17,7 @@ describe('cutListCsv', () => {
       },
     ]);
     const [header, row] = csv.trim().split('\n');
-    expect(header.startsWith('Part,Copy,Length (mm)')).toBeTrue();
+    expect(header.startsWith('Part,Copy,Length (mm)')).toBe(true);
     expect(row).toBe('"side, left",1,720,560,18,1,10,10,no,');
   });
 });

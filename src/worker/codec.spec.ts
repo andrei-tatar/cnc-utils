@@ -33,12 +33,12 @@ describe('codec', () => {
   it('keeps arcs: a bulge only where there is one', () => {
     const back = unpack(structuredClone(pack(shape))) as CamShape;
     expect(back.polygons[0].vertices[1].bulge).toBe(0.5);
-    expect('bulge' in back.polygons[0].vertices[0]).toBeFalse();
+    expect('bulge' in back.polygons[0].vertices[0]).toBe(false);
   });
 
   it('packs shape vertices into typed arrays', () => {
     const packed = pack(shape) as any;
-    expect(packed.coords instanceof Float64Array).toBeTrue();
+    expect(packed.coords instanceof Float64Array).toBe(true);
     expect(transferables(packed).length).toBe(3);
   });
 
@@ -67,14 +67,14 @@ describe('codec', () => {
       ],
     };
     const packed = pack(tabbed) as any;
-    expect(packed.coords instanceof Float64Array).toBeTrue();
+    expect(packed.coords instanceof Float64Array).toBe(true);
     expect(unpack(structuredClone(packed))).toEqual(tabbed);
   });
 
   it('round-trips builders', () => {
     const b = new GCodeBuilder().travelTo(1, 2).plunge(-1).carveTo(3, 4);
     const back = unpack(structuredClone(pack(b))) as GCodeBuilder;
-    expect(back instanceof GCodeBuilder).toBeTrue();
+    expect(back instanceof GCodeBuilder).toBe(true);
     expect(back.build()).toEqual(b.build());
   });
 });
@@ -127,8 +127,12 @@ describe('the result cache', () => {
     storeResult(database!, key, value);
     // (Stored without waiting: give it a moment.)
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(await cachedResult(database!, key)).toEqual(value);
+    // (The in-memory database's copies are typed arrays of its own realm,
+    // so compared by contents.)
+    const got = (await cachedResult(database!, key)) as typeof value;
+    expect(got.name).toBe('x');
+    expect([...got.points]).toEqual([1, 2, 3]);
     expect(await cachedResult(database!, key + 'x')).toBeUndefined();
-    await expectAsync(prune(database!)).toBeResolved();
+    await expect(prune(database!)).resolves.not.toThrow();
   });
 });

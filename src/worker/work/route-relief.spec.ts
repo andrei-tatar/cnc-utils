@@ -56,7 +56,13 @@ const target = (x: number, y: number) =>
 const ball = { bitType: 'ball-nose', diameter: 3 };
 
 /** What's left of a block round the square once `paths` are cut. */
-function left(builder: any, tool: { bitType: string; diameter: number }) {
+function left(
+  builder: any,
+  tool: {
+    bitType: string;
+    diameter: number;
+  },
+) {
   const paths = builder
     .toPaths()
     .map((p: any) => ({ ...p, sourceOperationId: 'o' }));
@@ -64,7 +70,7 @@ function left(builder: any, tool: { bitType: string; diameter: number }) {
     paths,
     { o: tool },
     { minX: -2, minY: -2, maxX: 22, maxY: 22, top: 0, bottom: -10 },
-    250_000,
+    250000,
   );
 }
 
@@ -172,9 +178,10 @@ describe('a relief’s carving shared out between workers', () => {
     const whole = (await routeRelief(shape, options)).build();
     expect(whole.split('\n').length).toBeGreaterThan(500);
     for (const shares of [2, 3, 7]) {
-      expect((await inShares(options, shares)).build())
-        .withContext(`${shares} shares`)
-        .toBe(whole);
+      expect(
+        (await inShares(options, shares)).build(),
+        `${shares} shares`,
+      ).toBe(whole);
     }
   });
 

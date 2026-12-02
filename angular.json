@@ -108,28 +108,12 @@
           "builder": "@angular/build:extract-i18n"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              },
-              {
-                "glob": "cnc-kernel.wasm",
-                "input": "kernel/dist"
-              },
-              {
-                "glob": "{*.nc,index.json}",
-                "input": "templates",
-                "output": "templates"
-              }
-            ],
-            "styles": ["src/styles.scss"],
-            "scripts": [],
-            "webWorkerTsConfig": "tsconfig.worker.json"
+            "runner": "vitest",
+            "setupFiles": ["src/test-setup.ts"],
+            "runnerConfig": "vitest-base.config.mts"
           }
         },
         "lint": {

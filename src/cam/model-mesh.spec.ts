@@ -147,9 +147,9 @@ describe('operationPointInFrame', () => {
           angle,
           operationPointOnBlank(rotary, angle, p),
         );
-        expect(back.x).withContext(`${along} ${angle}`).toBeCloseTo(p.x, 9);
-        expect(back.y).withContext(`${along} ${angle}`).toBeCloseTo(p.y, 9);
-        expect(back.z).withContext(`${along} ${angle}`).toBeCloseTo(p.z, 9);
+        expect(back.x, `${along} ${angle}`).toBeCloseTo(p.x, 9);
+        expect(back.y, `${along} ${angle}`).toBeCloseTo(p.y, 9);
+        expect(back.z, `${along} ${angle}`).toBeCloseTo(p.z, 9);
       }
     }
   });

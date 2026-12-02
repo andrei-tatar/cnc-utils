@@ -65,10 +65,10 @@ describe('parsePathData', () => {
     const parsed = parsePathData('M 0 0 L 10 x');
     expect('error' in parsed && parsed.position).toBe(11);
     expect(parsed.commands).toEqual([{ command: 'M', x: 0, y: 0 }]);
-    expect('error' in parsePathData('L 0 0')).toBeTrue();
-    expect('error' in parsePathData('M 0 0 K 1')).toBeTrue();
-    expect('error' in parsePathData('M 0 0 L 1')).toBeTrue();
-    expect('error' in parsePathData('M 0 0 Z 1 1')).toBeTrue();
+    expect('error' in parsePathData('L 0 0')).toBe(true);
+    expect('error' in parsePathData('M 0 0 K 1')).toBe(true);
+    expect('error' in parsePathData('M 0 0 L 1')).toBe(true);
+    expect('error' in parsePathData('M 0 0 Z 1 1')).toBe(true);
   });
 
   it('takes empty text as no commands', () => {

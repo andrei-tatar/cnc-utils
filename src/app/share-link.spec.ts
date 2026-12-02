@@ -27,7 +27,7 @@ describe('share links', () => {
   it('tell a link cut short from a project', async () => {
     const link = await shareLink(model, 'https://cnc.example/');
     const data = sharedProjectData(new URL(link).hash)!;
-    await expectAsync(sharedProject(data.slice(0, 20))).toBeRejectedWithError(
+    await expect(sharedProject(data.slice(0, 20))).rejects.toThrowError(
       /cut short or damaged/,
     );
   });
@@ -52,6 +52,6 @@ describe('a link that unpacks to too much', () => {
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
-    await expectAsync(sharedProject(data)).toBeRejectedWithError(/too big/);
+    await expect(sharedProject(data)).rejects.toThrowError(/too big/);
   });
 });

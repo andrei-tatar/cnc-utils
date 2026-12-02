@@ -19,9 +19,9 @@ describe('dropped files', () => {
   it('knows an SVG drawing from other text', () => {
     expect(
       isSvg('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>'),
-    ).toBeTrue();
-    expect(isSvg('G0 X0 Y0')).toBeFalse();
-    expect(isSvg('<html><body/></html>')).toBeFalse();
+    ).toBe(true);
+    expect(isSvg('G0 X0 Y0')).toBe(false);
+    expect(isSvg('<html><body/></html>')).toBe(false);
   });
 
   it('reads the project embedded in G-code', async () => {
@@ -45,16 +45,16 @@ describe('dropped files', () => {
   });
 
   it('says so when the G-code has no project', async () => {
-    await expectAsync(modelFromNcText('G21\nG0 X0\n')).toBeRejectedWithError(
+    await expect(modelFromNcText('G21\nG0 X0\n')).rejects.toThrowError(
       /no project/,
     );
   });
 
   it('says so when the project is damaged', async () => {
-    await expectAsync(
+    await expect(
       modelFromNcText('; model=H4sIAAAAnotreallygzip\n'),
-    ).toBeRejectedWithError(/damaged/);
-    await expectAsync(modelFromNcText('; model=!!!\n')).toBeRejectedWithError(
+    ).rejects.toThrowError(/damaged/);
+    await expect(modelFromNcText('; model=!!!\n')).rejects.toThrowError(
       /damaged/,
     );
   });

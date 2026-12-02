@@ -13,7 +13,7 @@ describe('tool index', () => {
     );
     expect(inputs.toolInfo?.number).toBe(2);
     expect(inputs.toolParameters as any).not.toEqual(
-      jasmine.objectContaining({ index: jasmine.anything() }),
+      expect.objectContaining({ index: expect.anything() }),
     );
   });
 

@@ -57,7 +57,7 @@ describe('kernel', () => {
       'union',
     );
     expect(union.length).toBe(1);
-    expect(union[0].vertices.every((v) => v.bulge)).toBeTrue();
+    expect(union[0].vertices.every((v) => v.bulge)).toBe(true);
     const holed = await booleanOperation(
       [square(-10, -10, 20)],
       [circle(0, 0, 3)],
@@ -132,6 +132,6 @@ describe('kernel', () => {
       false,
     );
     const [left] = await offsetPaths([line], 2);
-    expect(left.vertices.every((v) => Math.abs(v.y - 2) < 1e-9)).toBeTrue();
+    expect(left.vertices.every((v) => Math.abs(v.y - 2) < 1e-9)).toBe(true);
   });
 });

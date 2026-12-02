@@ -86,7 +86,7 @@ describe('checkGcode', () => {
   it('refuses a number that could not be worked out', () => {
     expect(() =>
       new GCodeBuilder().goToSafeHeight().travelTo(NaN, 5).plunge(-1).build(),
-    ).toThrowError(UnsafeGcodeError, /line \d+ .*XNaN/);
+    ).toThrowErrorOf(UnsafeGcodeError, /line \d+ .*XNaN/);
   });
 
   it('refuses the spindle started at no speed', () => {
@@ -97,7 +97,7 @@ describe('checkGcode', () => {
         .travelTo(0, 0)
         .plunge(-1)
         .build({ spindleSpeed: 0 }),
-    ).toThrowError(UnsafeGcodeError, /spindle/);
+    ).toThrowErrorOf(UnsafeGcodeError, /spindle/);
   });
 
   it('lets comments say what they like', () => {
@@ -133,8 +133,8 @@ describe('the embedded project', () => {
       .split('\n')
       .filter((l) => l.startsWith('; model'));
     expect(lines.length).toBe(6);
-    expect(lines[0].startsWith('; model=')).toBeTrue();
-    expect(lines.slice(1).every((l) => l.startsWith('; model+'))).toBeTrue();
+    expect(lines[0].startsWith('; model=')).toBe(true);
+    expect(lines.slice(1).every((l) => l.startsWith('; model+'))).toBe(true);
     expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(255);
     expect(lines.map((l) => l.slice(8)).join('')).toBe(model);
   });

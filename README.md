@@ -113,7 +113,7 @@ Requires Node.js 24.15 or newer (see `.nvmrc`; with nvm, run `nvm use`) and npm.
 npm install
 npm start                  # dev server at http://localhost:4200
 npm run build              # production build into dist/
-npm test                   # Karma + Jasmine unit tests
+npm test                   # unit tests (Vitest)
 npm run regression:check   # every template and fixture through the real pipelines, compared with master
 npm run kernel             # rebuild the geometry kernel (Rust → WebAssembly; needs cargo)
 ```

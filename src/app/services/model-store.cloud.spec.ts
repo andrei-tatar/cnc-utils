@@ -87,16 +87,16 @@ describe('ModelStore with projects in Firebase', () => {
 
   it('saves the work in Firebase and stays linked to it', async () => {
     const project = await savedInCloud();
-    expect(project.cloud).toBeTrue();
+    expect(project.cloud).toBe(true);
     expect(cloud.projects$.value).toEqual([project]);
-    expect(store.pending).toBeFalse();
+    expect(store.pending).toBe(false);
 
     store.set(modelWith(2));
-    expect(store.pending).toBeTrue();
+    expect(store.pending).toBe(true);
     await store.saveProject();
     expect(store.project!.id).toBe(project.id);
     expect(cloud.models.get(project.id)!.variables[0].value).toBe(2);
-    expect(store.pending).toBeFalse();
+    expect(store.pending).toBe(false);
   });
 
   it('takes a newer copy saved from another browser', async () => {
@@ -106,7 +106,7 @@ describe('ModelStore with projects in Firebase', () => {
     await tick();
     expect(store.value.variables[0].value).toBe(5);
     expect(store.project!.savedAt).toBe(project.savedAt + 1000);
-    expect(store.pending).toBeFalse();
+    expect(store.pending).toBe(false);
   });
 
   it('keeps unsaved changes when another browser saves', async () => {
@@ -116,7 +116,7 @@ describe('ModelStore with projects in Firebase', () => {
     await tick();
     await tick();
     expect(store.value.variables[0].value).toBe(3);
-    expect(store.pending).toBeTrue();
+    expect(store.pending).toBe(true);
   });
 
   it('leaves the work open, unsaved, when its project is gone', async () => {
@@ -140,8 +140,8 @@ describe('ModelStore with projects in Firebase', () => {
     const moved = store.project!;
     expect(moved.cloud).toBeUndefined();
     expect(moved.name).toBe('cloud spec');
-    expect(store.pending).toBeTrue();
-    expect((await listProjects()).some((p) => p.id === moved.id)).toBeTrue();
+    expect(store.pending).toBe(true);
+    expect((await listProjects()).some((p) => p.id === moved.id)).toBe(true);
 
     // And a copy back, the work staying with the one here.
     await store.transferProject(moved, false);

@@ -16,7 +16,12 @@ describe('feedsAndSpeeds', () => {
     diameter: number,
     depth: number,
     flutes = 2,
-  ): Extract<Cut, { kind: 'mill' }> => ({
+  ): Extract<
+    Cut,
+    {
+      kind: 'mill';
+    }
+  > => ({
     kind: 'mill',
     diameter,
     flutes,
@@ -172,7 +177,12 @@ describe('plastics and aluminium', () => {
     depth: number,
     flutes = 2,
     width = diameter,
-  ): Extract<Cut, { kind: 'mill' }> => ({
+  ): Extract<
+    Cut,
+    {
+      kind: 'mill';
+    }
+  > => ({
     kind: 'mill',
     diameter,
     flutes,
@@ -257,10 +267,20 @@ describe('plastics and aluminium', () => {
 
 describe('flute types', () => {
   const cut = (
-    flute: Extract<Cut, { kind: 'mill' }>['flute'],
+    flute: Extract<
+      Cut,
+      {
+        kind: 'mill';
+      }
+    >['flute'],
     depth: number,
     width = 6,
-  ): Extract<Cut, { kind: 'mill' }> => ({
+  ): Extract<
+    Cut,
+    {
+      kind: 'mill';
+    }
+  > => ({
     kind: 'mill',
     diameter: 6,
     flutes: 2,
@@ -394,7 +414,7 @@ describe('machineOf', () => {
       },
     });
     expect(machine).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         id: CUSTOM_MACHINE,
         minRpm: 6000,
         maxRpm: 18000,

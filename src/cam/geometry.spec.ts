@@ -29,8 +29,8 @@ describe('curve tolerance', () => {
   it('follows curves in a finite number of pieces, even asked for 0', () => {
     for (const tolerance of [0, -1, NaN, 1e-12]) {
       const steps = arcSteps(1000, 2 * Math.PI, tolerance);
-      expect(Number.isFinite(steps)).toBeTrue();
-      expect(steps).toBeLessThan(20_000);
+      expect(Number.isFinite(steps)).toBe(true);
+      expect(steps).toBeLessThan(20000);
       const points = segmentPoints(
         { x: -1, y: 0 },
         { x: 1, y: 0 },
@@ -45,6 +45,6 @@ describe('curve tolerance', () => {
     const paths = builder.toPaths({ curveTolerance: 0 });
     const count = paths.reduce((n, p) => n + p.points.length, 0);
     expect(count).toBeGreaterThan(10);
-    expect(count).toBeLessThan(10_000);
+    expect(count).toBeLessThan(10000);
   });
 });

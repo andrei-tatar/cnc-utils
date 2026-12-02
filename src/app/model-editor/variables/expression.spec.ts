@@ -18,7 +18,7 @@ describe('evaluateExpression', () => {
       expect(e).toBeInstanceOf(ExpressionError);
       return (e as Error).message;
     }
-    return fail(`“${text}” should not evaluate`);
+    return expect.fail(`“${text}” should not evaluate`);
   };
 
   it('does arithmetic with the usual precedence', () => {
@@ -78,7 +78,7 @@ describe('evaluateExpression', () => {
   it('reports which variable is unknown', () => {
     try {
       value('2 * missing');
-      fail();
+      expect.fail();
     } catch (e) {
       expect((e as ExpressionError).unknownName).toBe('missing');
     }
@@ -91,9 +91,7 @@ describe('explainExpression', () => {
   const explain = (text: string) =>
     explainExpression(text, vars).map(
       (e) =>
-        `${text.slice(e.at, e.end)} | ${text.slice(e.from, e.to)} | ${
-          'value' in e ? e.value : e.error.message
-        }`,
+        `${text.slice(e.at, e.end)} | ${text.slice(e.from, e.to)} | ${'value' in e ? e.value : e.error.message}`,
     );
 
   it('gives every token the value of the part it makes', () => {
@@ -136,10 +134,10 @@ describe('explainExpression', () => {
 describe('isPlainNumber', () => {
   it('tells numbers from expressions', () => {
     for (const text of ['12', '-0.5', '1.', '.5', ' 3 ', '1e3', '+2']) {
-      expect(isPlainNumber(text)).withContext(text).toBeTrue();
+      expect(isPlainNumber(text), text).toBe(true);
     }
     for (const text of ['', 'a', '1+1', '2*a', '1e', '--1']) {
-      expect(isPlainNumber(text)).withContext(text).toBeFalse();
+      expect(isPlainNumber(text), text).toBe(false);
     }
   });
 });
@@ -149,23 +147,22 @@ describe('expressions from elsewhere', () => {
 
   it('refuses ones nested too deep instead of running out of stack', () => {
     const deep = '('.repeat(5000) + '1' + ')'.repeat(5000);
-    expect(() => evaluateExpression(deep, none)).toThrowError(
+    expect(() => evaluateExpression(deep, none)).toThrowErrorOf(
       ExpressionError,
       /too long|too deep/,
     );
     expect(() =>
       evaluateExpression('('.repeat(150) + '1' + ')'.repeat(150), none),
-    ).toThrowError(ExpressionError, /too deep/);
-    expect(() => evaluateExpression('-'.repeat(1500) + '1', none)).toThrowError(
-      ExpressionError,
-      /too deep/,
-    );
+    ).toThrowErrorOf(ExpressionError, /too deep/);
+    expect(() =>
+      evaluateExpression('-'.repeat(1500) + '1', none),
+    ).toThrowErrorOf(ExpressionError, /too deep/);
   });
 
   it('refuses very long ones', () => {
     expect(() =>
-      evaluateExpression(Array(200_000).fill('1').join('+'), none),
-    ).toThrowError(ExpressionError, /too long/);
+      evaluateExpression(Array(200000).fill('1').join('+'), none),
+    ).toThrowErrorOf(ExpressionError, /too long/);
   });
 
   it('still reads ordinary nesting', () => {

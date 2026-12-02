@@ -184,8 +184,11 @@ describe('checkRotaryClearances', () => {
       stickout: 20,
     },
   };
-  const kinds = (report: { problems: { kind: string }[] }) =>
-    report.problems.map((p) => p.kind).sort();
+  const kinds = (report: {
+    problems: {
+      kind: string;
+    }[];
+  }) => report.problems.map((p) => p.kind).sort();
 
   it('finds uncut material above the flutes, going sideways deep', () => {
     const report = checkRotaryClearances(
@@ -242,13 +245,13 @@ describe('checkRotaryClearances', () => {
         rotary,
         block,
         [],
-        250_000,
+        250000,
         35,
       );
       const nut = report.problems.find((p) => p.kind === 'holder')!;
       // Its face is 5 mm under the top, over the axis.
-      expect(nut.depth).withContext(`${angle}°`).toBeGreaterThan(4);
-      expect(nut.depth).withContext(`${angle}°`).toBeLessThan(5.2);
+      expect(nut.depth, `${angle}°`).toBeGreaterThan(4);
+      expect(nut.depth, `${angle}°`).toBeLessThan(5.2);
     }
     // Not as deep: clear.
     const shallow = checkRotaryClearances(
@@ -263,7 +266,7 @@ describe('checkRotaryClearances', () => {
       rotary,
       block,
       [],
-      250_000,
+      250000,
       35,
     );
     expect(kinds(shallow)).toEqual([]);
@@ -286,7 +289,7 @@ describe('checkRotaryClearances', () => {
       rotary,
       block,
       [],
-      250_000,
+      250000,
       35,
     );
     const nut = report.problems.find((p) => p.kind === 'holder')!;

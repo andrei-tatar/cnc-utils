@@ -47,21 +47,17 @@ describe('sharing a turning model out between the angles it’s finished at', ()
     const left = (p: { x: number; y: number }) => isLeft(mask, p);
     // On top, and well within 45° either way: this angle's.
     for (const v of [0, 5, -5, 9, -9]) {
-      expect(left({ x: 10, y: v }))
-        .withContext(`${v}`)
-        .toBeFalse();
+      expect(left({ x: 10, y: v }), `${v}`).toBe(false);
     }
     // Further round (over 45° and the overlap: 12 mm from the middle),
     // the angles a quarter turn away face it better.
     for (const v of [13.5, -13.5, 14.5, -14.5]) {
-      expect(left({ x: 10, y: v }))
-        .withContext(`${v}`)
-        .toBeTrue();
+      expect(left({ x: 10, y: v }), `${v}`).toBe(true);
     }
     // Beside the rod it's only waste, down to the floor: the angle that
     // looks down on the rod's side takes that on its way.
-    expect(left({ x: 10, y: 20 })).toBeTrue();
-    expect(left({ x: 10, y: -20 })).toBeTrue();
+    expect(left({ x: 10, y: 20 })).toBe(true);
+    expect(left({ x: 10, y: -20 })).toBe(true);
   });
 
   it('keeps everything with no other angle to take it', () => {
@@ -76,7 +72,7 @@ describe('sharing a turning model out between the angles it’s finished at', ()
     const hidden = side(90);
     hidden.mean.heights.fill(0);
     const mask = leftToOtherAngles(rod(), ball, rotary, 0, [hidden]);
-    expect(!!mask && isLeft(mask, { x: 10, y: 14 })).toBeFalse();
+    expect(!!mask && isLeft(mask, { x: 10, y: 14 })).toBe(false);
   });
 
   it('works out what a bit leaves of a surface', () => {

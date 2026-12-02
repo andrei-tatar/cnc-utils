@@ -41,7 +41,7 @@ describe('checkClearances', () => {
     const { problems } = checkClearances(paths, { o: endMill }, stock, 35);
     expect(problems.length).toBe(1);
     expect(problems[0]).toEqual(
-      jasmine.objectContaining({ operationId: 'o', kind: 'rapid', count: 1 }),
+      expect.objectContaining({ operationId: 'o', kind: 'rapid', count: 1 }),
     );
     expect(problems[0].depth).toBeCloseTo(5, 1);
   });

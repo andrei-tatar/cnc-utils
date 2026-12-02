@@ -45,7 +45,7 @@ describe('stockOffset', () => {
     expect(lines).toContain('G1 Z11 F300');
     expect(lines).toContain('G1 X5 F1200');
     const preview = b.toPaths({});
-    expect(preview.some((p) => p.points.some((q) => q.x === 10))).toBeTrue();
+    expect(preview.some((p) => p.points.some((q) => q.x === 10))).toBe(true);
   });
 
   it('returns home to the G-code’s own zero', () => {

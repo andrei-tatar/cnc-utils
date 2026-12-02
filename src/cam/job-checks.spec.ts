@@ -141,9 +141,9 @@ describe('pathHits', () => {
       { x: -5, y: 12 },
       { x: 15, y: 12 },
     ];
-    expect(pathHits(path, polygons, 1)).toBeFalse();
-    expect(pathHits(path, polygons, 2.5)).toBeTrue();
-    expect(pathHits([{ x: 5, y: 5 }], polygons, 0)).toBeTrue();
+    expect(pathHits(path, polygons, 1)).toBe(false);
+    expect(pathHits(path, polygons, 2.5)).toBe(true);
+    expect(pathHits([{ x: 5, y: 5 }], polygons, 0)).toBe(true);
   });
 
   it('measures crossing segments as touching', () => {

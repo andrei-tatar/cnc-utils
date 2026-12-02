@@ -52,7 +52,7 @@ describe('turning a project with the rotary axis', () => {
     const turned = await turnProject(model(), 'y', 'x', newId);
     // Clockwise, (x, y) → (y, −x): X from Y, Y from −(X + width).
     expect(turned.stock).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         rotaryAlong: 'x',
         width: 200,
         height: 40,
@@ -76,7 +76,7 @@ describe('turning a project with the rotary axis', () => {
       ['rotate', 90],
     ]);
     expect(r.transforms[0]).toEqual(
-      jasmine.objectContaining({ around: 'point', aroundX: 0, aroundY: 0 }),
+      expect.objectContaining({ around: 'point', aroundX: 0, aroundY: 0 }),
     );
   });
 
@@ -86,7 +86,7 @@ describe('turning a project with the rotary axis', () => {
     expect(pocket.alongAxis).toBe('x');
     expect(repeat.operations[0].alongAxis).toBe('y');
     expect(engrave).toEqual(
-      jasmine.objectContaining({
+      expect.objectContaining({
         imageRotation: 90,
         rasterAngle: -45,
         // Its top-left corner goes to the top-right.

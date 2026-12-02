@@ -6,9 +6,9 @@ describe('materialColors', () => {
     const fallback = materialColors('no such material').top;
     for (const material of MATERIALS) {
       if (material.id !== 'oak') {
-        expect({ ...materialColors(material.id).top })
-          .withContext(material.id)
-          .not.toEqual({ ...fallback });
+        expect({ ...materialColors(material.id).top }, material.id).not.toEqual(
+          { ...fallback },
+        );
       }
     }
   });

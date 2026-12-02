@@ -23,7 +23,7 @@ describe('withLeads', () => {
     expect(last.x).toBeCloseTo(7);
     expect(last.y).toBeCloseTo(-2);
     expect(path).toContain(square[0]);
-    expect(path.every((p) => p.y <= 10 + 1e-9)).toBeTrue();
+    expect(path.every((p) => p.y <= 10 + 1e-9)).toBe(true);
     // The leads are quarter arcs bending away from the part (clockwise
     // here, the waste on the right of a counter-clockwise loop).
     expect(first.bulge).toBeCloseTo(-Math.tan(Math.PI / 8));
@@ -56,11 +56,11 @@ describe('withLeads', () => {
     const path = withLeads(fromCorner, 'left', 2);
     const inside = (p: CamPoint) =>
       p.x >= -1e-9 && p.x <= 10 + 1e-9 && p.y >= -1e-9 && p.y <= 10 + 1e-9;
-    expect(path.every(inside)).toBeTrue();
+    expect(path.every(inside)).toBe(true);
     // In at the middle of the side leaving the corner, and out there again.
-    expect(path[1]).toEqual(jasmine.objectContaining({ x: 5, y: 10 }));
+    expect(path[1]).toEqual(expect.objectContaining({ x: 5, y: 10 }));
     expect(path[path.length - 2]).toEqual(
-      jasmine.objectContaining({ x: 5, y: 10 }),
+      expect.objectContaining({ x: 5, y: 10 }),
     );
   });
 });

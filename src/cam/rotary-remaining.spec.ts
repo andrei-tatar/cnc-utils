@@ -95,8 +95,8 @@ describe('material left on a rotary axis', () => {
     expect(side.high.heights[0]).toBeCloseTo(-1, 6);
     expect(side.mean.heights[0]).toBeCloseTo(-2 + 1 / 16, 6);
     expect(side.high.heights[1]).toBeCloseTo(-2, 6);
-    expect(sameAngle(0, 360)).toBeTrue();
-    expect(sameAngle(-90, 270)).toBeTrue();
-    expect(sameAngle(90, 270)).toBeFalse();
+    expect(sameAngle(0, 360)).toBe(true);
+    expect(sameAngle(-90, 270)).toBe(true);
+    expect(sameAngle(90, 270)).toBe(false);
   });
 });

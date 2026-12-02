@@ -3,7 +3,7 @@ import { AppError, appErrors$, recover } from './errors';
 
 describe('recover', () => {
   it('reports the error and carries on with the fallback', () => {
-    spyOn(console, 'error');
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
     const reported: AppError[] = [];
     const subscription = appErrors$.subscribe((e) => reported.push(e));
     const values: number[] = [];

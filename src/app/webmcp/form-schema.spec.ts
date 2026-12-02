@@ -17,7 +17,7 @@ describe('form schema', () => {
       findListField(ModelFieldConfig, 'shapes')!,
       root,
     );
-    expect(schema.types).toContain({ type: 'circle', label: 'circle' });
+    expect(schema.types).toContainEqual({ type: 'circle', label: 'circle' });
     const keys = schema.common.map((f) => f.key);
     expect(keys).toContain('name');
     expect(keys).toContain('transforms');
@@ -34,8 +34,8 @@ describe('form schema', () => {
       root,
       'circle',
     );
-    expect(schema.fields).toContain(
-      jasmine.objectContaining({
+    expect(schema.fields).toContainEqual(
+      expect.objectContaining({
         key: 'diameter',
         kind: 'number',
         default: 50,
@@ -62,7 +62,7 @@ describe('form schema', () => {
     // Shown for a drill bit only.
     expect(
       schema.fields!.find((f) => f.key === 'fullDiameter')?.conditional,
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   it('describes settings sections', () => {

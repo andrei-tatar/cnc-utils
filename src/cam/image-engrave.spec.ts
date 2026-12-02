@@ -130,10 +130,10 @@ describe('image engraving', () => {
     expect(runs.map((r) => r.points[0].y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(runs[0].points[0].x).toBeCloseTo(0);
     expect(runs[1].points[0].x).toBeCloseTo(10);
-    expect(runs.slice(1).every((r) => r.linked)).toBeTrue();
+    expect(runs.slice(1).every((r) => r.linked)).toBe(true);
     // A flat depth needs only the ends.
     expect(runs[0].points.length).toBe(2);
-    expect(runs[0].points.every((p) => p.z === -1)).toBeTrue();
+    expect(runs[0].points.every((p) => p.z === -1)).toBe(true);
   });
 
   it('turns the lines', () => {
@@ -163,7 +163,7 @@ describe('image engraving', () => {
     );
     // One line (y = 1), split in two over the white middle.
     expect(runs.length).toBe(2);
-    expect(runs[1].linked).toBeFalse();
+    expect(runs[1].linked).toBe(false);
     // Each piece starts or ends at the surface by the white.
     expect(runs[0].points[runs[0].points.length - 1].z).toBeCloseTo(0);
     expect(runs[1].points[0].z).toBeCloseTo(0);

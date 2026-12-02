@@ -30,13 +30,13 @@ describe('findCorners', () => {
       shape(square(0, 0, 10), square(3, 3, 4).reverse())[0].polygons,
     );
     expect(outer.corners.length).toBe(4);
-    expect(outer.corners.every((c) => c.convex)).toBeTrue();
-    expect(hole.corners.every((c) => c.convex === false)).toBeTrue();
+    expect(outer.corners.every((c) => c.convex)).toBe(true);
+    expect(hole.corners.every((c) => c.convex === false)).toBe(true);
     // Whichever way the hole runs.
     const [, sameWay] = findCorners(
       shape(square(0, 0, 10), square(3, 3, 4))[0].polygons,
     );
-    expect(sameWay.corners.every((c) => c.convex === false)).toBeTrue();
+    expect(sameWay.corners.every((c) => c.convex === false)).toBe(true);
   });
 
   it('finds an L-shape’s inside corner', () => {
@@ -73,7 +73,7 @@ describe('shapeCorners', () => {
     expect(first.y).toBeCloseTo(2, 12);
     expect(second.x).toBeCloseTo(2, 12);
     expect(second.y).toBeCloseTo(0, 12);
-    expect(result.polygons[0].vertices.some((v) => v.bulge)).toBeFalse();
+    expect(result.polygons[0].vertices.some((v) => v.bulge)).toBe(false);
   });
 
   it('fillets corners with arcs tangent to the edges', () => {
@@ -205,7 +205,7 @@ describe('centerMarks', () => {
     });
     expect(result.polygons.length).toBe(1);
     const [mark] = result.polygons;
-    expect(mark.close).toBeFalse();
+    expect(mark.close).toBe(false);
     expect(mark.vertices.length).toBe(1);
     expect(mark.vertices[0].x).toBeCloseTo(5, 12);
     expect(mark.vertices[0].y).toBeCloseTo(5, 12);

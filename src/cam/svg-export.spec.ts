@@ -77,7 +77,7 @@ describe('fitOutline', () => {
     const circle = ellipse(10, 10, 200);
     const outline = fitOutline(circle, TOLERANCE);
     expect(outline.segments.length).toBeLessThanOrEqual(3);
-    expect(outline.segments.every((s) => s.type === 'arc')).toBeTrue();
+    expect(outline.segments.every((s) => s.type === 'arc')).toBe(true);
     expect(farthest(polygonPoints(circle), sample(outline))).toBeLessThan(0.02);
   });
 
@@ -85,7 +85,7 @@ describe('fitOutline', () => {
     const shape = ellipse(30, 12, 400);
     const outline = fitOutline(shape, TOLERANCE, false);
     expect(outline.segments.length).toBeLessThan(20);
-    expect(outline.segments.every((s) => s.type === 'cubic')).toBeTrue();
+    expect(outline.segments.every((s) => s.type === 'cubic')).toBe(true);
     expect(farthest(polygonPoints(shape), sample(outline))).toBeLessThan(0.012);
   });
 
@@ -113,7 +113,7 @@ describe('fitOutline', () => {
     // A 24-gon: its sides are far further than the tolerance from a circle.
     const polygon = ellipse(20, 20, 24);
     const outline = fitOutline(polygon, TOLERANCE);
-    expect(outline.segments.every((s) => s.type === 'line')).toBeTrue();
+    expect(outline.segments.every((s) => s.type === 'line')).toBe(true);
   });
 
   it('keeps the polygon’s own arcs', () => {

@@ -116,7 +116,7 @@ describe('importing parts from another project', () => {
     expect(ops[2].toolId).toBe('own-k');
     const vbit: any = result.tools.find((t: any) => t.id === ops[1].toolId);
     expect(vbit).toEqual(
-      jasmine.objectContaining({ bitType: 'v-bit', index: 1 }),
+      expect.objectContaining({ bitType: 'v-bit', index: 1 }),
     );
     // half and size come along; depth is this project's own.
     expect(result.variables.map((v: any) => v.name)).toEqual([

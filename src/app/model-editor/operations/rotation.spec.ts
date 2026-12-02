@@ -30,7 +30,7 @@ describe('rotate steps', () => {
   it('flag rest machining turned otherwise than its pocket', () => {
     expect(rotationMismatch(operations[4], operations)).toBeNull();
     expect(rotationMismatch(operations[6], operations)).toEqual(
-      jasmine.objectContaining({ angles: [270], otherAngles: [90] }),
+      expect.objectContaining({ angles: [270], otherAngles: [90] }),
     );
   });
 });
@@ -129,7 +129,7 @@ describe('rotary repeats', () => {
       rotationMismatch(operations[1].operations[1], operations),
     ).toBeNull();
     expect(rotationMismatch(operations[2], operations)).toEqual(
-      jasmine.objectContaining({ angles: [0], otherAngles: [0, 90] }),
+      expect.objectContaining({ angles: [0], otherAngles: [0, 90] }),
     );
   });
 
@@ -140,9 +140,9 @@ describe('rotary repeats', () => {
       { id: 'p', type: 'pocket' },
       { id: 'r', type: 'rest', pocketOperationId: 'p', wrap: true },
     ];
-    expect(operationWrap(list[1], list)).toBeTrue();
+    expect(operationWrap(list[1], list)).toBe(true);
     // Ticked or not, rest machining follows its (unwrapped) pocket.
-    expect(operationWrap(list[3], list)).toBeFalse();
+    expect(operationWrap(list[3], list)).toBe(false);
     expect(programSteps(list, true, true).map((s) => [s.id, !!s.wrap])).toEqual(
       [
         ['e', true],

@@ -28,20 +28,20 @@ describe('fitArcs', () => {
     if (arc.type !== 'arc') return;
     expect(arc.center.x).toBeCloseTo(10, 6);
     expect(arc.center.y).toBeCloseTo(5, 6);
-    expect(arc.clockwise).toBeFalse();
+    expect(arc.clockwise).toBe(false);
     expect(arc.to).toEqual(points[points.length - 1]);
   });
 
   it('tells clockwise from counter-clockwise', () => {
     const points = circlePoints(0, 0, 10, Math.PI, 0, 60);
     const [arc] = fitArcs(points, TOLERANCE);
-    expect(arc.type === 'arc' && arc.clockwise).toBeTrue();
+    expect(arc.type === 'arc' && arc.clockwise).toBe(true);
   });
 
   it('keeps straight lines as lines', () => {
     const points = Array.from({ length: 20 }, (_, i) => ({ x: i, y: 2 * i }));
     const moves = fitArcs(points, TOLERANCE);
-    expect(moves.every((m) => m.type === 'line')).toBeTrue();
+    expect(moves.every((m) => m.type === 'line')).toBe(true);
     expect(moves.length).toBe(19);
   });
 
@@ -128,6 +128,6 @@ describe('GCodeBuilder.pack', () => {
       .goToSafeHeight();
     const unpacked = GCodeBuilder.unpack(GCodeBuilder.pack(b));
     expect(unpacked.build()).toEqual(b.build());
-    expect(unpacked.isAtSafetyHeight).toBeTrue();
+    expect(unpacked.isAtSafetyHeight).toBe(true);
   });
 });

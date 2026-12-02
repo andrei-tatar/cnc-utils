@@ -4,7 +4,9 @@ import { CamPoint, CamVertex } from './types';
 
 /** The worst distance from the curve's points to the fitted path. */
 function strayOf(
-  curve: { point(t: number): CamPoint },
+  curve: {
+    point(t: number): CamPoint;
+  },
   vertices: CamVertex[],
   end: CamPoint,
 ) {
@@ -71,7 +73,7 @@ describe('biarcs', () => {
   it('makes circular arcs of at most a half turn each', () => {
     const full = circularArc({ x: 0, y: 0 }, 2, 0, 2 * Math.PI);
     expect(full.length).toBe(2);
-    expect(full.every((v) => Math.abs(v.bulge! - 1) < 1e-12)).toBeTrue();
+    expect(full.every((v) => Math.abs(v.bulge! - 1) < 1e-12)).toBe(true);
     const quarter = circularArc({ x: 0, y: 0 }, 2, 0, -Math.PI / 2);
     expect(quarter.length).toBe(1);
     expect(quarter[0].bulge).toBeCloseTo(-Math.tan(Math.PI / 8), 12);

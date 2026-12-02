@@ -16,7 +16,7 @@ describe('templates', () => {
 
   it('are listed under their headings, each heading once', () => {
     const groups = groupTemplates(templates);
-    expect(groups.every((g) => g.group && g.templates.length)).toBeTrue();
+    expect(groups.every((g) => g.group && g.templates.length)).toBe(true);
     expect(new Set(groups.map((g) => g.group)).size).toBe(groups.length);
     expect(groups.flatMap((g) => g.templates)).toEqual(templates);
   });
@@ -25,9 +25,7 @@ describe('templates', () => {
     for (const template of templates) {
       const model: any = await loadTemplate(template);
       for (const key of ['variables', 'shapes', 'tools', 'operations']) {
-        expect(Array.isArray(model[key]))
-          .withContext(`${template.file} ${key}`)
-          .toBeTrue();
+        expect(Array.isArray(model[key]), `${template.file} ${key}`).toBe(true);
       }
       const ids = [
         ...model.variables,
@@ -36,7 +34,7 @@ describe('templates', () => {
         ...model.tools,
         ...flatOperations(model.operations),
       ].map((item: any) => item.id);
-      expect(new Set(ids).size).withContext(template.file).toBe(ids.length);
+      expect(new Set(ids).size, template.file).toBe(ids.length);
     }
   });
 
@@ -45,13 +43,12 @@ describe('templates', () => {
       const model: any = await loadTemplate(template);
       const indexes = model.tools.map((tool: any) => tool.index);
       for (const index of indexes) {
-        expect(Number.isInteger(index) && index >= 1)
-          .withContext(`${template.file} tool index ${index}`)
-          .toBeTrue();
+        expect(
+          Number.isInteger(index) && index >= 1,
+          `${template.file} tool index ${index}`,
+        ).toBe(true);
       }
-      expect(new Set(indexes).size)
-        .withContext(template.file)
-        .toBe(indexes.length);
+      expect(new Set(indexes).size, template.file).toBe(indexes.length);
     }
   });
 
@@ -65,38 +62,33 @@ describe('templates', () => {
         const where = `${template.file} ${op.id}`;
         // Rotate steps and rotary repeats cut nothing: no tool or shape.
         if (op.type === 'rotate') {
-          expect(typeof op.angle)
-            .withContext(`${where} angle`)
-            .toBe('number');
+          expect(typeof op.angle, `${where} angle`).toBe('number');
           continue;
         }
         if (op.type === 'rotary-repeat') {
-          expect(op.operations?.length)
-            .withContext(`${where} operations`)
-            .toBeGreaterThan(0);
+          expect(op.operations?.length, `${where} operations`).toBeGreaterThan(
+            0,
+          );
           continue;
         }
         // A flip step: a tool for its dowel holes, no shape.
         if (op.type === 'flip') {
           if (op.dowels) {
-            expect(has(model.tools, op.toolId))
-              .withContext(`${where} tool`)
-              .toBeTrue();
+            expect(has(model.tools, op.toolId), `${where} tool`).toBe(true);
           }
           continue;
         }
-        expect(has(model.tools, op.toolId))
-          .withContext(`${where} tool`)
-          .toBeTrue();
+        expect(has(model.tools, op.toolId), `${where} tool`).toBe(true);
         // Its own, or (clearings, plugs) the one it borrows.
-        expect(has(model.shapes, borrowedShapeId(op, operations)!))
-          .withContext(`${where} shape`)
-          .toBeTrue();
+        expect(
+          has(model.shapes, borrowedShapeId(op, operations)!),
+          `${where} shape`,
+        ).toBe(true);
         // A relief's 3D model shape.
         if (op.modelShapeId) {
-          expect(has(model.shapes, op.modelShapeId))
-            .withContext(`${where} 3D model`)
-            .toBeTrue();
+          expect(has(model.shapes, op.modelShapeId), `${where} 3D model`).toBe(
+            true,
+          );
         }
         for (const key of [
           'vcarveOperationId',
@@ -105,9 +97,7 @@ describe('templates', () => {
           'reliefOperationId',
         ]) {
           if (op[key] !== undefined) {
-            expect(has(operations, op[key]))
-              .withContext(`${where} ${key}`)
-              .toBeTrue();
+            expect(has(operations, op[key]), `${where} ${key}`).toBe(true);
           }
         }
       }

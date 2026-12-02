@@ -11,11 +11,9 @@ describe('shapeLook', () => {
   it('draws nothing of a hidden shape, whatever else is true of it', () => {
     for (const state of states.filter((s) => s.hidden)) {
       const look = shapeLook(state);
-      expect(look.outline.visible)
-        .withContext(JSON.stringify(state))
-        .toBe(false);
-      expect(look.fill.visible).withContext(JSON.stringify(state)).toBe(false);
-      expect(look.tabs).withContext(JSON.stringify(state)).toBe(false);
+      expect(look.outline.visible, JSON.stringify(state)).toBe(false);
+      expect(look.fill.visible, JSON.stringify(state)).toBe(false);
+      expect(look.tabs, JSON.stringify(state)).toBe(false);
     }
   });
 

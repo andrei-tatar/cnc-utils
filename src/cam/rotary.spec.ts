@@ -35,8 +35,16 @@ function stock(along: 'x' | 'y'): StockOptions {
 }
 
 function expectPoint(
-  actual: { x: number; y: number; z: number },
-  expected: { x: number; y: number; z: number },
+  actual: {
+    x: number;
+    y: number;
+    z: number;
+  },
+  expected: {
+    x: number;
+    y: number;
+    z: number;
+  },
 ) {
   expect(actual.x).toBeCloseTo(expected.x, 9);
   expect(actual.y).toBeCloseTo(expected.y, 9);
@@ -73,8 +81,8 @@ describe('rotary axis', () => {
     // On its edge, a corner is the top.
     expect(rotaryShift(rotary, 45)).toBeCloseTo(50 * Math.SQRT1_2 - 30, 9);
     expect(rotaryClearance(rotary)).toBeCloseTo(Math.hypot(20, 30) - 30, 9);
-    expect(isTurned(720)).toBeFalse();
-    expect(isTurned(-90)).toBeTrue();
+    expect(isTurned(720)).toBe(false);
+    expect(isTurned(-90)).toBe(true);
   });
 
   it('puts the cuts on the side the turn brings up', () => {
@@ -120,7 +128,7 @@ describe('rotary axis', () => {
     // Its box: as wide and thick as it's round, as long as asked.
     expect([stock.width, stock.height, stock.thickness]).toEqual([40, 500, 40]);
     const rotary = rotaryOf(stock)!;
-    expect(rotary.round).toBeTrue();
+    expect(rotary.round).toBe(true);
     for (const angle of [0, 30, 45, 90, 200]) {
       expect(rotaryShift(rotary, angle)).toBe(0);
     }
@@ -301,7 +309,7 @@ describe('G-code wrapped round a round stock', () => {
     // radius 18), written in the controller's degrees-as-mm.
     const speed = (1200 * 90) / ((18 * Math.PI) / 2);
     expect(lines).toContain(`G1 A90 F${Math.round(speed * 1000) / 1000}`);
-    expect(lines.some((l) => /Y5\d/.test(l))).toBeFalse();
+    expect(lines.some((l) => /Y5\d/.test(l))).toBe(false);
   });
 
   it('or in inverse time, each move’s F the times a minute it takes', () => {
@@ -320,7 +328,7 @@ describe('G-code wrapped round a round stock', () => {
     const cut = job()
       .toPaths(options)
       .find((p) => p.type === 'carve' && p.points.length > 3)!;
-    expect(cut.wrapped).toBeTrue();
+    expect(cut.wrapped).toBe(true);
     expect(cut.rotation).toBe(0);
     const last = cut.points[cut.points.length - 1];
     expect(last.x).toBeCloseTo(10, 6);
@@ -413,10 +421,10 @@ describe('G-code wrapped round a round stock', () => {
           Math.abs(p.z - z) < 1e-3,
       );
     // Up to the surface before stepping over, down after.
-    expect(at(10, 32, -2)).toBeTrue();
-    expect(at(10, 32, 0)).toBeTrue();
-    expect(at(12, 32, 0)).toBeTrue();
-    expect(at(12, 32, -2)).toBeTrue();
+    expect(at(10, 32, -2)).toBe(true);
+    expect(at(10, 32, 0)).toBe(true);
+    expect(at(12, 32, 0)).toBe(true);
+    expect(at(12, 32, -2)).toBe(true);
   });
 
   it('counts the time going round', () => {
@@ -501,7 +509,7 @@ describe('wrapping round a box', () => {
       `G1 Z${Math.round((r - 2 - 20) * 1000) / 1000} F300`,
     );
     // A quarter of the way round the circle.
-    expect(lines.some((l) => /^G1 A90 F/.test(l))).toBeTrue();
+    expect(lines.some((l) => /^G1 A90 F/.test(l))).toBe(true);
   });
 
   it('keeps a ring (the axis turning alone) as a cut, and its time', () => {

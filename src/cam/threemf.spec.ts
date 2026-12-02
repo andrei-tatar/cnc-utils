@@ -6,8 +6,7 @@ const RELS =
   '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
 
 /** One triangle, in an object used by a build item and by a component. */
-const model = (unit: string) =>
-  `<?xml version="1.0" encoding="UTF-8"?>
+const model = (unit: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="${unit}" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
  <resources>
   <object id="1" type="model"><mesh>
@@ -61,7 +60,7 @@ describe('3MF models', () => {
 
   it('says so when there’s no model', async () => {
     const blob = createZip([{ name: 'readme.txt', data: 'hello' }]);
-    await expectAsync(parse3mf(await blob.arrayBuffer())).toBeRejectedWithError(
+    await expect(parse3mf(await blob.arrayBuffer())).rejects.toThrowError(
       /not a 3MF/,
     );
   });

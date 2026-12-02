@@ -50,7 +50,7 @@ describe('placeTabs', () => {
       minY: -10,
       maxY: 0,
     });
-    expect(result.tabs!.every((t) => t.top === -15)).toBeTrue();
+    expect(result.tabs!.every((t) => t.top === -15)).toBe(true);
   });
 
   it('reaches out of the outline whichever way it runs', () => {
@@ -325,7 +325,7 @@ describe('keepTabs', () => {
       { type: 'carve', to: { x: 60, y: -3 } },
     ]);
     expect(kept[7]).toEqual(
-      jasmine.objectContaining({ type: 'drill-cycle', depth: -8 }),
+      expect.objectContaining({ type: 'drill-cycle', depth: -8 }),
     );
     // The second hole starts below the tab's top: nothing left to drill.
     expect(kept.length).toBe(8);

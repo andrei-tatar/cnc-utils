@@ -125,16 +125,16 @@ describe('arcs', () => {
 
   it('keeps arcs under rotation and mirroring, not under stretching', () => {
     const turned = transformPolygon(circle(0, 0, 1), [0, 1, -1, 0, 5, 0]);
-    expect(turned.vertices.every((v) => v.bulge === 1)).toBeTrue();
+    expect(turned.vertices.every((v) => v.bulge === 1)).toBe(true);
     const mirrored = transformPolygon(circle(0, 0, 1), [-1, 0, 0, 1, 0, 0]);
-    expect(mirrored.vertices.every((v) => v.bulge === -1)).toBeTrue();
+    expect(mirrored.vertices.every((v) => v.bulge === -1)).toBe(true);
     expect(signedArea(mirrored)).toBeCloseTo(-Math.PI, 12);
     const stretched = transformPolygon(
       circle(0, 0, 1),
       [2, 0, 0, 1, 0, 0],
       0.001,
     );
-    expect(stretched.vertices.some((v) => v.bulge)).toBeFalse();
+    expect(stretched.vertices.some((v) => v.bulge)).toBe(false);
     // An ellipse of 2 × 1: area 2π.
     expect(signedArea(stretched)).toBeCloseTo(2 * Math.PI, 2);
   });
@@ -181,17 +181,15 @@ describe('arcs', () => {
     for (let x = -3; x <= 21; x += 0.25) {
       for (let y = -3; y <= 13; y += 0.25) {
         const p = { x, y };
-        expect(inside(p))
-          .withContext(`${x}, ${y}`)
-          .toBe(insidePolygons(p, polygons));
+        expect(inside(p), `${x}, ${y}`).toBe(insidePolygons(p, polygons));
       }
     }
-    expect(insideTester([])({ x: 0, y: 0 })).toBeFalse();
+    expect(insideTester([])({ x: 0, y: 0 })).toBe(false);
   });
 
   it('tells areas from lines', () => {
-    expect(isArea(circle(0, 0, 1))).toBeTrue();
-    expect(isArea(square)).toBeTrue();
+    expect(isArea(circle(0, 0, 1))).toBe(true);
+    expect(isArea(square)).toBe(true);
     expect(
       isArea({
         vertices: [
@@ -200,7 +198,7 @@ describe('arcs', () => {
         ],
         close: true,
       }),
-    ).toBeFalse();
-    expect(isArea({ ...square, close: false })).toBeFalse();
+    ).toBe(false);
+    expect(isArea({ ...square, close: false })).toBe(false);
   });
 });

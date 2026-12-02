@@ -28,7 +28,7 @@ describe('nestRectangles', () => {
           b.x + b.width + 8 <= a.x + 1e-9 ||
           a.y + a.height + 8 <= b.y + 1e-9 ||
           b.y + b.height + 8 <= a.y + 1e-9;
-        expect(apart).toBeTrue();
+        expect(apart).toBe(true);
       }
     }
   });
@@ -52,7 +52,7 @@ describe('nestRectangles', () => {
       nestRectangles([{ ...tall, rotate: false }], sheet).unplaced.length,
     ).toBe(1);
     const turned = nestRectangles([{ ...tall, rotate: true }], sheet);
-    expect(turned.placements[0].rotated).toBeTrue();
+    expect(turned.placements[0].rotated).toBe(true);
     expect(turned.placements[0].width).toBe(1500);
   });
 });

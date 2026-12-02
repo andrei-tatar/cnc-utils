@@ -159,7 +159,7 @@ describe('helical boring', () => {
     // 3 turns down and 1 round the bottom, under 270° an arc.
     expect(arcs.length).toBeGreaterThanOrEqual(4);
     expect(arcs.length).toBeLessThan(12);
-    expect(arcs.some((l) => / Z-/.test(l))).toBeTrue();
+    expect(arcs.some((l) => / Z-/.test(l))).toBe(true);
     expect(gcode.match(/^G1 X/gm)?.length ?? 0).toBeLessThanOrEqual(2);
   });
 

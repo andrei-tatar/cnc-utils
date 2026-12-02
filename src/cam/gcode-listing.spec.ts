@@ -11,7 +11,11 @@ import { rotaryOf } from './rotary';
 import { resolveStock } from './stock';
 import { CamPath, CamPoint3 } from './types';
 
-type Segment = { from: CamPoint3; to: CamPoint3; frame: string };
+type Segment = {
+  from: CamPoint3;
+  to: CamPoint3;
+  frame: string;
+};
 
 function segments(paths: CamPath[]): Segment[] {
   return paths.flatMap((path) =>
@@ -26,12 +30,13 @@ function segments(paths: CamPath[]): Segment[] {
 function expectSameMoves(a: Segment[], b: Segment[]) {
   expect(a.length).toBe(b.length);
   a.forEach((segment, i) => {
-    expect(segment.frame).withContext(`segment ${i}`).toBe(b[i].frame);
+    expect(segment.frame, `segment ${i}`).toBe(b[i].frame);
     for (const end of ['from', 'to'] as const) {
       for (const axis of ['x', 'y', 'z'] as const) {
-        expect(segment[end][axis])
-          .withContext(`segment ${i} ${end} ${axis}`)
-          .toBeCloseTo(b[i][end][axis], 2);
+        expect(segment[end][axis], `segment ${i} ${end} ${axis}`).toBeCloseTo(
+          b[i][end][axis],
+          2,
+        );
       }
     }
   });

@@ -15,7 +15,10 @@ describe('cncjs', () => {
   });
 
   describe('talking to it', () => {
-    let calls: { url: string; init: RequestInit }[];
+    let calls: {
+      url: string;
+      init: RequestInit;
+    }[];
     let respond: (url: string, init: RequestInit) => Response | Promise<never>;
 
     const json = (body: unknown, status = 200) =>
@@ -23,7 +26,10 @@ describe('cncjs', () => {
 
     beforeEach(() => {
       calls = [];
-      spyOn(window, 'fetch').and.callFake(((url: string, init: RequestInit) => {
+      vi.spyOn(window, 'fetch').mockImplementation(((
+        url: string,
+        init: RequestInit,
+      ) => {
         calls.push({ url, init });
         return Promise.resolve().then(() => respond(url, init));
       }) as typeof fetch);
@@ -60,7 +66,7 @@ describe('cncjs', () => {
 
     it('says when cncjs wants a user, or refuses', async () => {
       respond = () => json({ msg: 'Authentication failed' }, 401);
-      await expectAsync(cncjsPorts('http://a')).toBeRejectedWithError(
+      await expect(cncjsPorts('http://a')).rejects.toThrowErrorOf(
         CncjsError,
         /user name and password/,
       );
@@ -68,9 +74,9 @@ describe('cncjs', () => {
         url.endsWith('/api/signin')
           ? json({ token: 'abc' })
           : json({ msg: 'Controller is not ready' }, 400);
-      await expectAsync(
+      await expect(
         loadInCncjs('http://a', 'abc', 'p', 'a.nc', ''),
-      ).toBeRejectedWithError(CncjsError, /Controller is not ready/);
+      ).rejects.toThrowErrorOf(CncjsError, /Controller is not ready/);
     });
   });
 });

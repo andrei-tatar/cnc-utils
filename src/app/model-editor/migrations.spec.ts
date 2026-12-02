@@ -43,9 +43,14 @@ describe('migrations', () => {
   });
 
   it('refuses a project of a newer version', () => {
-    expect(() => migrate({ version: 4 }, migrations)).toThrowMatching(
-      (error) => error instanceof NewerProjectError && error.version === 4,
-    );
+    let error: unknown;
+    try {
+      migrate({ version: 4 }, migrations);
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(NewerProjectError);
+    expect((error as NewerProjectError).version).toBe(4);
   });
 
   it('refuses what isn’t a project', () => {
@@ -92,9 +97,9 @@ describe('migrations', () => {
       leaveStock: 0.2,
       restOverlap: 0,
     };
-    expect(model.operations[1]).toEqual(jasmine.objectContaining(copied));
+    expect(model.operations[1]).toEqual(expect.objectContaining(copied));
     expect(model.operations[2].operations[0]).toEqual(
-      jasmine.objectContaining(copied),
+      expect.objectContaining(copied),
     );
     expect(model.operations[3]).toEqual({
       id: 'g',

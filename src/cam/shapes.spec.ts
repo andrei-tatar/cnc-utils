@@ -93,7 +93,12 @@ describe('box panel', () => {
         play: 0,
         edges: [bottom, 'flat', 'flat', 'flat'],
       });
-    const area = (p: { x: number; y: number }[]) => signedArea2(p) / 2;
+    const area = (
+      p: {
+        x: number;
+        y: number;
+      }[],
+    ) => signedArea2(p) / 2;
     // 7 fingers: tabs keep 4 and lose 3, slots lose 4: together exactly one
     // thickness strip is missing.
     expect(area(panel('tabs')) + area(panel('slots'))).toBeCloseTo(
@@ -162,8 +167,8 @@ describe('panel joints', () => {
       [15, 35],
       [85, 105],
     ]) {
-      expect(at(from, 0)).withContext(`tenon at ${from}`).toBe(true);
-      expect(at(to, 0)).withContext(`tenon to ${to}`).toBe(true);
+      expect(at(from, 0), `tenon at ${from}`).toBe(true);
+      expect(at(to, 0), `tenon to ${to}`).toBe(true);
     }
     expect(tenonSpans(120, { count: 2, width: 20, margin: 15 })).toEqual([
       { from: 15, to: 35 },

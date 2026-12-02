@@ -42,7 +42,7 @@ function slot(depth: number, rotation?: number): CamPath {
 
 describe('simulating a stock on a rotary axis', () => {
   it('leaves the blank whole without cuts, a closed solid facing out', () => {
-    const solid = simulateRotaryStock([], tools, rotary, stock, 200_000);
+    const solid = simulateRotaryStock([], tools, rotary, stock, 200000);
     expect(volume(solid)).toBeCloseTo(100 * 40 * 40, -3);
     // Closed: every edge is shared by two triangles, once each way.
     const edges = new Map<string, number>();
@@ -57,9 +57,7 @@ describe('simulating a stock on a rotary axis', () => {
     for (const [key, count] of edges) {
       const [a, b] = key.split(',');
       expect(count).toBe(1);
-      expect(edges.get(`${b},${a}`))
-        .withContext(key)
-        .toBe(1);
+      expect(edges.get(`${b},${a}`), key).toBe(1);
     }
   });
 
@@ -69,7 +67,7 @@ describe('simulating a stock on a rotary axis', () => {
       tools,
       rotary,
       stock,
-      400_000,
+      400000,
     );
     // A 10 wide, 5 deep slot, 60 long with round ends.
     const removed = 60 * 10 * 5 + Math.PI * 25 * 5;
@@ -101,7 +99,7 @@ describe('simulating a stock on a rotary axis', () => {
 
   it('leaves a cylinder round, cut where turned', () => {
     const round = { ...rotary, round: true };
-    const whole = simulateRotaryStock([], tools, round, stock, 400_000);
+    const whole = simulateRotaryStock([], tools, round, stock, 400000);
     expect(volume(whole)).toBeCloseTo(Math.PI * 20 * 20 * 100, -3);
     // A slot at 90°, 5 deep from the top as turned: 5 in from +Y.
     const solid = simulateRotaryStock(
@@ -109,7 +107,7 @@ describe('simulating a stock on a rotary axis', () => {
       tools,
       round,
       stock,
-      400_000,
+      400000,
     );
     let reach = -Infinity;
     const p = solid.positions;
@@ -135,7 +133,7 @@ describe('simulating a stock on a rotary axis', () => {
         { x: 50, y: 20 + Math.PI * 20, z: -3 },
       ],
     };
-    const solid = simulateRotaryStock([groove], tools, round, stock, 400_000);
+    const solid = simulateRotaryStock([groove], tools, round, stock, 400000);
     // On the +Y side (a quarter of the way round): 3 in; on the −Y side,
     // not reached: as round as it was.
     let plusY = -Infinity;
@@ -166,7 +164,7 @@ describe('simulating a stock on a rotary axis', () => {
         { x: 50, y: 20 + 4 * circumference + 10, z: -3 },
       ],
     };
-    const solid = simulateRotaryStock([far], tools, round, stock, 400_000);
+    const solid = simulateRotaryStock([far], tools, round, stock, 400000);
     let top = -Infinity;
     const p = solid.positions;
     for (let v = 0; v < p.length; v += 3) {
@@ -195,7 +193,7 @@ describe('simulating a stock on a rotary axis', () => {
         ],
       });
     }
-    const solid = simulateRotaryStock(rings, tools, rotary, stock, 400_000);
+    const solid = simulateRotaryStock(rings, tools, rotary, stock, 400000);
     let inside = 0;
     let outside = 0;
     const p = solid.positions;

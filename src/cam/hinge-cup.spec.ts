@@ -27,7 +27,7 @@ describe('hinge cup', () => {
       close: false,
     });
     const sized = hingeCupPolygons({ ...blum, screwDiameter: 8 });
-    expect(sized[1].close).toBeTrue();
+    expect(sized[1].close).toBe(true);
     // An exact circle: two half circles.
     expect(sized[1].vertices).toEqual([
       { x: -26.5, y: -32, bulge: 1 },

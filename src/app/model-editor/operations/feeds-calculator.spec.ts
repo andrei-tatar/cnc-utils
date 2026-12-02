@@ -23,7 +23,7 @@ describe('operationCut', () => {
   it('passes an end mill’s flute type on, and only an end mill’s', () => {
     const op = { type: 'profile', depthMode: 'per-step', depth: 2, steps: 1 };
     expect(operationCut(op, { ...endMill, fluteType: 'downcut' }, [])).toEqual(
-      jasmine.objectContaining({ flute: 'downcut' }),
+      expect.objectContaining({ flute: 'downcut' }),
     );
     expect(
       operationCut(
@@ -31,7 +31,7 @@ describe('operationCut', () => {
         { ...endMill, bitType: 'ball-nose', fluteType: 'downcut' } as any,
         [],
       ),
-    ).not.toEqual(jasmine.objectContaining({ flute: jasmine.anything() }));
+    ).not.toEqual(expect.objectContaining({ flute: expect.anything() }));
   });
 
   it('takes two flutes when the tool doesn’t say', () => {
@@ -40,7 +40,7 @@ describe('operationCut', () => {
       { diameter: 6 },
       [],
     );
-    expect(cut).toEqual(jasmine.objectContaining({ flutes: 2, depth: 2 }));
+    expect(cut).toEqual(expect.objectContaining({ flutes: 2, depth: 2 }));
   });
 
   it('reads a pocket’s engagement as the width it cuts', () => {
@@ -55,7 +55,7 @@ describe('operationCut', () => {
       endMill,
       [],
     );
-    expect(cut).toEqual(jasmine.objectContaining({ depth: 2, loadWidth: 6 }));
+    expect(cut).toEqual(expect.objectContaining({ depth: 2, loadWidth: 6 }));
     expect((cut as any).width).toBeCloseTo(2.4, 6);
   });
 
@@ -80,7 +80,7 @@ describe('operationCut', () => {
       [pocket],
     );
     expect(cut).toEqual(
-      jasmine.objectContaining({ depth: 0.75, width: jasmine.any(Number) }),
+      expect.objectContaining({ depth: 0.75, width: expect.any(Number) }),
     );
     expect((cut as any).width).toBeCloseTo(0.9, 6);
   });
@@ -93,7 +93,7 @@ describe('operationCut', () => {
       tipDiameter: 0,
     };
     const cut = operationCut({ type: 'v-carve', maxDepth: 2 }, vBit, []);
-    expect(cut).toEqual(jasmine.objectContaining({ depth: 2 }));
+    expect(cut).toEqual(expect.objectContaining({ depth: 2 }));
     expect((cut as any).diameter).toBeCloseTo(4, 6);
     // No deeper than the V without a max depth.
     const unlimited = operationCut(
@@ -128,7 +128,9 @@ describe('operationCut', () => {
     // the same as an end mill.
     const groove = { type: 'profile', depthMode: 'total', depth: 4, steps: 2 };
     expect(operationCut(groove, ball, [])).toEqual({
-      ...(operationCut(groove, endMill, []) as Cut & { kind: 'mill' }),
+      ...(operationCut(groove, endMill, []) as Cut & {
+        kind: 'mill';
+      }),
       toolDiameter: 6,
       edge: 1,
     });
