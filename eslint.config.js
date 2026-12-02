@@ -40,6 +40,20 @@ module.exports = defineConfig([
       // no-op placeholders.
       "@typescript-eslint/no-empty-function": "off",
       "no-empty": ["error", { allowEmptyCatch: true }],
+      // A spec imported by another is loaded once for both (in a Vitest
+      // worker running several files) and loses its tests: shared test
+      // helpers go in a `.testing.ts` file.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/*.spec"],
+              message: "Move shared test helpers to a .testing.ts file.",
+            },
+          ],
+        },
+      ],
       "@angular-eslint/directive-selector": [
         "error",
         {

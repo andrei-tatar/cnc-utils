@@ -1,6 +1,6 @@
 import { CamPoint, CamShape } from '../../cam/types';
 import { simulateStock } from '../../cam/simulate';
-import { binaryStl, PYRAMID } from '../../cam/stl.spec';
+import { binaryStl, PYRAMID } from '../../cam/stl.testing';
 import { GCodeBuilder } from '../../cam/gcode-builder';
 import { Rotary } from '../../cam/rotary';
 import {
