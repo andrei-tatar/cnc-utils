@@ -494,7 +494,7 @@ function tipTexture(): CanvasTexture {
       <span #gridReadout class="hud_grid"></span>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.light]': 'palette$.value !== DARK_PALETTE' },
   styles: `
     // The colours of what's laid over the scene, dark and (the host's

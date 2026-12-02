@@ -61,10 +61,7 @@
       [style.width.px]="narrow() ? null : panels().editor"
     >
       <div class="editor_content">
-        <app-model-editor
-          [model]="store.value"
-          (modelChange)="store.set($event)"
-        />
+        <app-model-editor [model]="model()" (modelChange)="store.set($event)" />
       </div>
     </aside>
 

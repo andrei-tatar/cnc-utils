@@ -75,7 +75,7 @@ type Pane = 'editor' | 'preview' | 'gcode';
     '(document:dragleave)': 'onDragLeave($event)',
     '(document:drop)': 'onDrop($event)',
   },
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
@@ -89,6 +89,8 @@ export class AppComponent {
   readonly theme = inject(Theme);
   readonly workTracker = inject(WorkTracker);
   readonly isWorking$ = this.workTracker.isWorking$;
+  /** The project being edited, as the editor shows it. */
+  readonly model = toSignal(this.store.model$, { requireSync: true });
   /** Operations stopped before they were worked out (see `WorkTracker`). */
   readonly stopped = toSignal(
     combineLatest([failedOperations$, this.store.changes$]).pipe(
