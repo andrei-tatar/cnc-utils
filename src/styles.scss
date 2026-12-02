@@ -352,3 +352,17 @@ formly-wrapper-form-field > div > formly-field-number {
     }
   }
 }
+
+// Asked for less motion (the system's setting): no transitions or
+// animations, no smooth scrolling — but spinners keep turning (Bootstrap
+// slows them), as they're what says the app is working.
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spinner-border, .spinner-grow),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

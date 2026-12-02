@@ -233,7 +233,17 @@ function tipTexture(): CanvasTexture {
   selector: 'app-viewer',
   imports: [CubePreviewComponent],
   template: `
-    <canvas #canvas></canvas>
+    <canvas
+      #canvas
+      role="img"
+      [attr.aria-label]="
+        'Preview of the job in 3D: drag to turn it, right-drag to move, scroll to zoom' +
+        (viewOptions.shortcuts
+          ? '; F fits it in view, T looks from the top, S shows the material left'
+          : '') +
+        '. Any checks before cutting are listed over it.'
+      "
+    ></canvas>
     <div class="labels" #labels aria-hidden="true"></div>
     @if (empty) {
       <div class="empty-guide">
@@ -389,6 +399,19 @@ function tipTexture(): CanvasTexture {
                 (change)="setViewOption('models', $any($event.target).checked)"
               />
               3D models
+            </label>
+            <label
+              class="view-options_row"
+              title="F fits, T views from the top, M measures, S simulates, C colours by depth or feed, G shows the grid, N the G-code"
+            >
+              <input
+                type="checkbox"
+                [checked]="viewOptions.shortcuts"
+                (change)="
+                  setViewOption('shortcuts', $any($event.target).checked)
+                "
+              />
+              one-key shortcuts
             </label>
             <label class="view-options_row view-options_row--select">
               material
@@ -1985,7 +2008,8 @@ export class ViewerComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null;
+    // (The document itself when nothing has the focus.)
+    const target = event.target instanceof Element ? event.target : null;
     if (
       event.defaultPrevented ||
       // Held down: once, not on and off again and again.
@@ -1999,6 +2023,14 @@ export class ViewerComponent implements OnInit, OnDestroy {
       // A menu open: its keys are its own.
       document.querySelector('.dropdown-menu.show')
     ) {
+      return;
+    }
+    if (event.key === 'Escape' && this.measuring) {
+      this.toggleMeasure();
+      return;
+    }
+    // Turned off in the view options.
+    if (!this.viewOptions.shortcuts) {
       return;
     }
     if (event.key === 'f' || event.key === 'F') {
@@ -2015,8 +2047,6 @@ export class ViewerComponent implements OnInit, OnDestroy {
       this.setViewOption('grid', !this.viewOptions.grid);
     } else if (event.key === 'n' || event.key === 'N') {
       this.gcodeShownChange.emit(!this.gcodeShown);
-    } else if (event.key === 'Escape' && this.measuring) {
-      this.toggleMeasure();
     }
   }
 

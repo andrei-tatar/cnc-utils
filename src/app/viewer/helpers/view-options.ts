@@ -113,6 +113,11 @@ export type ViewOptions = {
   models: boolean;
   /** What the simulated material looks like. */
   material: PreviewMaterial;
+  /**
+   * The preview's one-key shortcuts (F, T, M, S, C, G, N): off for those
+   * who'd set them off by mistake (speech input, a stray key).
+   */
+  shortcuts: boolean;
 };
 
 const DEFAULTS: ViewOptions = {
@@ -120,6 +125,7 @@ const DEFAULTS: ViewOptions = {
   gridLabels: true,
   models: true,
   material: 'depth',
+  shortcuts: true,
 };
 const STORAGE_KEY = 'ui.viewOptions';
 
@@ -138,6 +144,10 @@ export function loadViewOptions(): ViewOptions {
       material: PREVIEW_MATERIALS.some((m) => m.id === stored.material)
         ? stored.material
         : DEFAULTS.material,
+      shortcuts:
+        typeof stored.shortcuts === 'boolean'
+          ? stored.shortcuts
+          : DEFAULTS.shortcuts,
     };
   } catch {
     return { ...DEFAULTS };

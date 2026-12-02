@@ -260,7 +260,12 @@ export class AppComponent {
     setTimeout(() =>
       document
         .querySelector(`[data-item-id="${CSS.escape(shapeId)}"]`)
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+        ?.scrollIntoView({
+          block: 'nearest',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
+        }),
     );
   }
 
