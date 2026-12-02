@@ -16,7 +16,7 @@ The editor is worked top to bottom:
 6. **Stock** — the material: its size, where the G-code's zero is, what it's made of (a wood, a plastic or an aluminium alloy), and whether it lies on the table or is held on a rotary axis.
 7. **G-code** — how the program is written, and the machine it's for.
 
-The 3D preview updates as you edit: shape outlines, toolpaths with arrows for the direction of travel, coloured by depth or by feed rate (click the legend, or C), the stock and the G-code's zero. Expand a shape or an operation to highlight it and its toolpaths. **Click a shape** in the preview to open it in the editor; drag it to move it, and drag its points (a polyline's, a point list's, path data's points and curve handles) to reshape it. **Simulate** (S) shows the material left after every cut as a solid, at a quality you pick; the view options set the grids (G; one under the work and one for Z, on the walls behind it), their numbers and how the material looks (the stock's own colour, grey clay, or the cuts coloured by depth), and whether 3D models show. **Measure** (M) measures between two points. The preview also lists **checks before cutting**: cuts into the spoilboard, deeper than a bit's flutes or too heavy, rapids into material not cut yet, the collet nut coming down onto the stock, uncut material above the flutes, corners a round bit leaves rounded, parts cut free without tabs, toolpaths near a clamp, and more.
+The 3D preview updates as you edit: shape outlines, toolpaths with arrows for the direction of travel, coloured by depth or by feed rate (click the legend, or C), the stock and the G-code's zero. Expand a shape or an operation to highlight it and its toolpaths. **Click a shape** in the preview to open it in the editor; drag it to move it, and drag its points (a polyline's, a point list's, path data's points and curve handles) to reshape it. **Simulate** (S) shows the material left after every cut as a solid, at a quality you pick; the view options set the grids (G; one under the work and one for Z, on the walls behind it), their numbers and how the material looks (the stock's own colour, grey clay, or the cuts coloured by depth), and whether 3D models show. **Measure** (M) measures between two points. The preview also lists **checks before cutting**: cuts into the spoilboard, deeper than a bit's flutes or too heavy, rapids into material not cut yet, the collet nut coming down onto the stock, uncut material above the flutes, corners a round bit leaves rounded, parts cut free without tabs, toolpaths near a clamp (and rapids lower than its height), and, on a rotary axis, moves into the chuck or tailstock (rapids, the shank and the collet nut are checked there too, against what every angle has cut), and more. The preview's one-key shortcuts (F fit, T top view, M, S, C, G, N) can be turned off in its view options.
 
 **View G-code** (N, the preview's `</>` button, or the G-code menu) opens the program beside the preview, linked to the toolpaths both ways: the lines selected there have their moves drawn over the toolpaths, with a dot where the bit ends up — walk the caret down the program and the bit walks along it — and a click on a toolpath goes to its line. Opening an operation in the editor scrolls to its G-code; operations can be folded, and picked from a list.
 
@@ -99,7 +99,9 @@ Where the browser supports WebMCP (Chrome 150+ with `chrome://flags/#enable-webm
 ### Usage notes
 
 - Units are millimetres. Depths are entered as positive numbers below the surface; Z0 is the top of the stock (or its bottom, or the rotary axis — see the stock section), and travel moves happen at the safe height (5 mm by default).
-- The editor and preview are separated by a draggable divider (double-click it to reset). Sections and items can be collapsed, cloned, switched off, and reordered by dragging the ⠿ handle.
+- Number fields show their unit (mm, °, mm/min, rpm…) after the box.
+- The editor and preview are separated by a draggable divider (double-click it to reset); on a narrow screen they're tabs (Editor / Preview / G-code). Sections and items can be collapsed, cloned, switched off, and reordered by dragging the ⠿ handle or from the keyboard (Alt+↑ / Alt+↓ on an item; Enter opens it). An open item's header stays in view as you scroll its fields, and a section with many items has a filter box.
+- While toolpaths are worked out, the toolbar says what's being done; **Stop** ends it, and the operations stopped can be worked out again.
 - The toolbar's sun / moon button picks the theme: light, dark, or the device's setting. The preview follows it; the printed setup sheet stays light.
 - Text shapes download fonts on demand from [Fontsource](https://fontsource.org) via jsDelivr and cache them in the browser. Each project stores the exact font version, so it always produces the same outlines.
 
@@ -114,11 +116,12 @@ npm install
 npm start                  # dev server at http://localhost:4200
 npm run build              # production build into dist/
 npm test                   # unit tests (Vitest)
+npm run lint               # ESLint (angular-eslint, with its accessibility rules)
 npm run regression:check   # every template and fixture through the real pipelines, compared with master
 npm run kernel             # rebuild the geometry kernel (Rust → WebAssembly; needs cargo)
 ```
 
-Code is formatted with Prettier (`.prettierrc`).
+Code is formatted with Prettier (`.prettierrc`); CI checks formatting and lint, and runs the tests, before every deploy.
 
 Built with Angular 22 (standalone components, zoneless change detection), [ngx-formly](https://formly.dev) for the form-driven editor, Three.js for the preview, and [opentype.js](https://opentype.js.org) for fonts. Geometry — booleans and offsets over lines and arcs, so arcs stay arcs — runs in our own kernel, written in Rust and compiled to WebAssembly (`kernel/`), with [CavalierContours](https://github.com/jbuckmccready/cavalier_contours) for offsetting. Geometry runs in Web Workers so the UI stays responsive; the built `.wasm` is committed, so building the app needs no Rust.
 
