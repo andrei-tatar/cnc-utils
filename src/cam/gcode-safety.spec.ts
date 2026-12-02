@@ -1,4 +1,10 @@
-import { checkGcode, GCodeBuilder, UnsafeGcodeError } from './gcode-builder';
+import {
+  checkGcode,
+  commentLines,
+  GCodeBuilder,
+  MAX_LINE,
+  UnsafeGcodeError,
+} from './gcode-builder';
 
 /** The lines of G-code without comments. */
 const codeLines = (gcode: string) =>
@@ -125,17 +131,56 @@ describe('checkGcode', () => {
 });
 
 describe('the embedded project', () => {
-  it('is written in short lines', () => {
+  it('is written in lines FluidNC takes', () => {
     const model = 'A'.repeat(1050);
     const lines = new GCodeBuilder()
       .addModelMetadata(model)
       .build()
       .split('\n')
       .filter((l) => l.startsWith('; model'));
-    expect(lines.length).toBe(6);
+    expect(lines.length).toBe(Math.ceil(1050 / 112));
     expect(lines[0].startsWith('; model=')).toBe(true);
     expect(lines.slice(1).every((l) => l.startsWith('; model+'))).toBe(true);
-    expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(255);
+    expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(
+      MAX_LINE,
+    );
     expect(lines.map((l) => l.slice(8)).join('')).toBe(model);
+  });
+});
+
+describe('comments', () => {
+  it('are wrapped between words to lines FluidNC takes', () => {
+    const text = Array.from({ length: 60 }, (_, k) => `word${k}`).join(' ');
+    const lines = commentLines(text);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      expect(line.startsWith('; ')).toBe(true);
+      expect(line.length).toBeLessThanOrEqual(MAX_LINE);
+    }
+    expect(lines.map((l) => l.slice(2)).join(' ')).toBe(text);
+  });
+
+  it('break a word too long for a line within it', () => {
+    const lines = commentLines('x'.repeat(300));
+    expect(lines.every((l) => l.length <= MAX_LINE)).toBe(true);
+    expect(lines.map((l) => l.slice(2)).join('')).toBe('x'.repeat(300));
+  });
+
+  it('keep a short one on one line', () => {
+    expect(commentLines('Pocket\nwith tool 1')).toEqual([
+      '; Pocket with tool 1',
+    ]);
+  });
+
+  it('keep every line of a long operation description short', () => {
+    const name = 'A very long operation name '.repeat(8);
+    const gcode = new GCodeBuilder()
+      .comment(name)
+      .useTool(1, name)
+      .goToSafeHeight()
+      .build();
+    expect(
+      Math.max(...gcode.split('\n').map((l) => l.length)),
+    ).toBeLessThanOrEqual(MAX_LINE);
   });
 });

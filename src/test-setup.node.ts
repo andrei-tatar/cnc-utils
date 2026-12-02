@@ -2,7 +2,7 @@
  * What the specs need that Node (where Vitest runs them, with jsdom) lacks
  * of a browser: IndexedDB (in memory), the geometry kernel's .wasm and the
  * app's own files (templates), which the app fetches from its server — read
- * from disk. Run by Vitest itself (`vitest-base.config.ts`), not bundled.
+ * from disk. Run by Vitest itself (`vitest-base.config.mts`), not bundled.
  */
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';

@@ -1122,9 +1122,9 @@ export class GCodeBuilder {
           break;
 
         case 'model':
-          // In short lines: a controller reads a line into a buffer of a
-          // few hundred characters (FluidNC: 255) and may refuse a longer
-          // one, comment or not. The first says `model=`, the rest `model+`.
+          // In short lines: a controller may refuse a long line, comment or
+          // not (FluidNC: over 127 characters). The first says `model=`, the
+          // rest `model+`.
           for (let k = 0; k < instruction.model.length; k += MODEL_CHUNK) {
             const part = instruction.model.slice(k, k + MODEL_CHUNK);
             gcode.push(`; model${k ? '+' : '='}${part}`);
@@ -1132,7 +1132,7 @@ export class GCodeBuilder {
           break;
 
         case 'comment':
-          gcode.push(`; ${instruction.text.replace(/[\r\n]+/g, ' ')}`);
+          for (const line of commentLines(instruction.text)) gcode.push(line);
           break;
 
         case 'stop-program':
@@ -1198,10 +1198,14 @@ export class GCodeBuilder {
             stopSpindle();
             const name = `T${instruction.toolNumber} ${instruction.label}`;
             if (o.toolChange === 'm6') {
-              gcode.push(`; tool change: ${name}`);
+              for (const line of commentLines(`tool change: ${name}`))
+                gcode.push(line);
               gcode.push(`T${instruction.toolNumber} M6`);
             } else {
-              gcode.push(`; insert ${name}, set Z zero for it, then resume`);
+              for (const line of commentLines(
+                `insert ${name}, set Z zero for it, then resume`,
+              ))
+                gcode.push(line);
               gcode.push('M0');
             }
             afterStop();
@@ -1676,8 +1680,37 @@ type GcodeSink = {
   ): void;
 };
 
+/**
+ * The longest line written: FluidNC refuses a longer one, comments
+ * included (`LineLengthExceeded`).
+ */
+export const MAX_LINE = 127;
+
 /** How much of the embedded project goes on each line of G-code. */
-const MODEL_CHUNK = 200;
+const MODEL_CHUNK = 112;
+
+/**
+ * `text` as comment lines (`; …`), none longer than `MAX_LINE`: broken
+ * between words where it can be, else within one.
+ */
+export function commentLines(text: string): string[] {
+  const room = MAX_LINE - 2;
+  const lines: string[] = [];
+  let line = '';
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    if (line && line.length + 1 + word.length > room) {
+      lines.push(line);
+      line = '';
+    }
+    while (word.length > room) {
+      lines.push(word.slice(0, room));
+      word = word.slice(room);
+    }
+    line = line ? `${line} ${word}` : word;
+  }
+  if (line || !lines.length) lines.push(line);
+  return lines.map((l) => `; ${l}`.trimEnd());
+}
 
 /** A move as a line of G-code: the words for what it changes. */
 function moveText(
