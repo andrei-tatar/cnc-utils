@@ -1,3 +1,4 @@
+import { sameLayer } from '../../cam/svg-layers';
 import {
   circlePolygon,
   CornerSelection,
@@ -56,6 +57,7 @@ export function transformShapes(input: CamShape[], m: Affine): CamShape[] {
   return input.map((shape) => {
     const moved: CamShape = {
       sourceShapeId: shape.sourceShapeId,
+      ...sameLayer(shape),
       // Arcs stay arcs unless the map stretches them into ellipses.
       polygons: shape.polygons.map((poly) =>
         transformPolygon(poly, m, curveTolerance()),
@@ -243,6 +245,7 @@ export function centerMarks(
       });
     return {
       sourceShapeId: shape.sourceShapeId,
+      ...sameLayer(shape),
       polygons: t.centersKeepOriginal ? [...shape.polygons, ...marks] : marks,
     };
   });
@@ -262,6 +265,7 @@ export function shapeCorners(
   let k = 0;
   return input.map((shape) => ({
     sourceShapeId: shape.sourceShapeId,
+    ...sameLayer(shape),
     polygons: shape.polygons.map(() =>
       roundCorners(analysed[k++], t.cornerMode, t.cornerSize, selection),
     ),

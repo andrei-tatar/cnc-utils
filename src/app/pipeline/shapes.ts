@@ -296,8 +296,17 @@ function resolveShape(
     case 'copy':
       // Another shape's result, as this shape's (so the transforms and
       // operations work on it).
+      // With layers picked, only what's in those (an SVG's Inkscape layers).
       return resultOf(entries$, t.copyOfId).pipe(
-        map((source) => source.map((s) => ({ ...s, sourceShapeId: shapeId }))),
+        map((source) =>
+          source
+            .filter(
+              (s) =>
+                !t.copyLayers?.length ||
+                (s.layer !== undefined && t.copyLayers.includes(s.layer)),
+            )
+            .map((s) => ({ ...s, sourceShapeId: shapeId })),
+        ),
       );
 
     case 'text':
@@ -373,7 +382,12 @@ function resolveShape(
     }
 
     default:
-      return worker.importSvg(createSvgFromShape(t), shapeId, geometry);
+      return worker.importSvg(
+        createSvgFromShape(t),
+        shapeId,
+        geometry,
+        t.type === 'svg' ? t.svgLayers : undefined,
+      );
   }
 }
 

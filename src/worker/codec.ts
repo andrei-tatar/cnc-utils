@@ -23,6 +23,7 @@ type PackedShape = {
   coords: Float64Array;
   /** Its tabs, as they are (there are few). */
   tabs?: CamTab[];
+  layer?: string;
 };
 
 // The same shape is often sent to several jobs (one per operation using
@@ -119,6 +120,9 @@ function packShape(shape: CamShape): PackedShape {
   if (shape.tabs) {
     packed.tabs = shape.tabs;
   }
+  if (shape.layer !== undefined) {
+    packed.layer = shape.layer;
+  }
   return packed;
 }
 
@@ -138,23 +142,29 @@ function unpackShape(packed: PackedShape): CamShape {
   if (packed.tabs) {
     shape.tabs = packed.tabs;
   }
+  if (packed.layer !== undefined) {
+    shape.layer = packed.layer;
+  }
   return shape;
 }
 
 /**
- * Only an object with exactly a shape's fields (tabs optional), so nothing
- * else is lost by packing it.
+ * Only an object with exactly a shape's fields (tabs and layer optional),
+ * so nothing else is lost by packing it.
  */
 function isCamShape(value: unknown): value is CamShape {
   if (!isPlainObject(value) || !Array.isArray(value['polygons'])) {
     return false;
   }
   const tabs = value['tabs'];
+  const layer = value['layer'];
   return (
-    keyCount(value) === (tabs === undefined ? 2 : 3) &&
+    keyCount(value) ===
+      2 + (tabs === undefined ? 0 : 1) + (layer === undefined ? 0 : 1) &&
     typeof value['sourceShapeId'] === 'string' &&
     (value['polygons'] as unknown[]).every(isPolygon) &&
-    (tabs === undefined || (Array.isArray(tabs) && tabs.every(isTab)))
+    (tabs === undefined || (Array.isArray(tabs) && tabs.every(isTab))) &&
+    (layer === undefined || typeof layer === 'string')
   );
 }
 

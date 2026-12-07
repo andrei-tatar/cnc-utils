@@ -1,4 +1,5 @@
 import { circlePolygon, CornerSelection, findCorners } from '../../cam/corners';
+import { sameLayer } from '../../cam/svg-layers';
 import { simplifyPolygon } from '../../cam/simplify';
 import { booleanOperation, normalize } from '../../cam/kernel';
 import { CamPolygon, CamShape } from '../../cam/types';
@@ -13,6 +14,7 @@ export async function simplifyShapes(
   if (!(tolerance > 0)) return input;
   return input.map((shape) => ({
     sourceShapeId: shape.sourceShapeId,
+    ...sameLayer(shape),
     polygons: shape.polygons.flatMap((poly) => {
       if (poly.vertices.length < 3) return [poly];
       const simple = simplifyPolygon(poly, tolerance);

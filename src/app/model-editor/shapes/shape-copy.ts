@@ -1,6 +1,7 @@
 import { AbstractControl } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { allShapes, dependsOn, shapeLabel } from './describe';
+import { copyLayersField } from './shape-layers';
 
 /**
  * Another shape's result (after its own transforms), for this shape's
@@ -10,6 +11,11 @@ import { allShapes, dependsOn, shapeLabel } from './describe';
 export interface ModelType {
   type: 'copy';
   copyOfId: string;
+  /**
+   * Only what's in these Inkscape layers of what it copies (an SVG shape or
+   * a copy of one); none: all of it.
+   */
+  copyLayers?: string[];
 }
 
 const field: FormlyFieldConfig = {
@@ -47,6 +53,7 @@ const field: FormlyFieldConfig = {
         },
       },
     },
+    copyLayersField(),
   ],
   expressions: {
     hide: (field: FormlyFieldConfig) => field.model?.type !== Definition.type,

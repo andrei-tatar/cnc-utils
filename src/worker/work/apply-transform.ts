@@ -27,7 +27,26 @@ export async function applyTransform(
   transform: TransformParameters,
   geometry?: GeometrySettings,
 ): Promise<CamShape[]> {
-  return keepingTabs(input, await transformed(input, transform, geometry));
+  return keepingTabs(
+    input,
+    withCommonLayer(input, await transformed(input, transform, geometry)),
+  );
+}
+
+/**
+ * A transform that merges the shapes (offset, dogbone, bounds…) keeps
+ * their Inkscape layer when they're all in the same one.
+ */
+function withCommonLayer(input: CamShape[], output: CamShape[]): CamShape[] {
+  const layer = input[0]?.layer;
+  if (
+    layer === undefined ||
+    input.some((s) => s.layer !== layer) ||
+    output.every((s) => s.layer === layer)
+  ) {
+    return output;
+  }
+  return output.map((s) => (s.layer === undefined ? { ...s, layer } : s));
 }
 
 /**

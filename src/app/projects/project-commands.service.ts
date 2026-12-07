@@ -286,13 +286,20 @@ export class ProjectCommands {
     title: string,
     message: string,
     confirmLabel: string,
+    /** A choice between two ways (not deleting), and its other way. */
+    question?: { cancelLabel: string },
   ): Promise<boolean> {
     const ref = this.modals.open(ConfirmDialogComponent, {
       size: 'sm',
       centered: true,
       ariaLabelledBy: 'confirm-title',
     });
-    Object.assign(ref.componentInstance, { title, message, confirmLabel });
+    Object.assign(ref.componentInstance, {
+      title,
+      message,
+      confirmLabel,
+      ...(question && { kind: 'question', cancelLabel: question.cancelLabel }),
+    });
     return ref.result.catch(() => false);
   }
 

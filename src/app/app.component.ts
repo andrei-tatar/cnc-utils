@@ -28,6 +28,10 @@ import { CamService } from './services/cam.service';
 import { WorkTracker } from './services/work-tracker.service';
 import { failedOperations$ } from './pipeline/failed-operations';
 import { flatOperations } from './model-editor/operations/flatten';
+import {
+  oneShapePerLayer,
+  shapeLayers,
+} from './model-editor/shapes/shape-layers';
 import { ProjectCommands } from './projects/project-commands.service';
 import { Cncjs } from './cncjs/cncjs.service';
 import { ModelHistory } from './services/model-history.service';
@@ -344,6 +348,23 @@ export class AppComponent {
             expanded: true,
             transforms: [],
           });
+          const layers = shapeLayers(added, model.shapes);
+          if (
+            layers.length > 1 &&
+            (await this.projects.confirm(
+              'One shape per layer?',
+              `“${file.name}” has ${layers.length} layers (${layers.join(', ')}). Add a copy of the drawing for each, named after its layer, for operations to cut them apart? The drawing itself is then hidden in the preview.`,
+              'One shape per layer',
+              { cancelLabel: 'Just the drawing' },
+            ))
+          ) {
+            const at = model.shapes.length;
+            model = {
+              ...model,
+              shapes: await oneShapePerLayer(model.shapes, added, generateId),
+            };
+            added = model.shapes[at]?.id ?? added;
+          }
         } else if (kind === 'model') {
           // Read once here, so a file that isn't a model adds nothing.
           await parseModelFile(await file.arrayBuffer());

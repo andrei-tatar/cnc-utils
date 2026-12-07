@@ -151,6 +151,17 @@ formly-wrapper-form-field > div {
     margin: 2px 0 8px 128px;
     font-size: 0.85rem;
   }
+
+  // Several checkboxes under one label (multicheckbox: an SVG's layers):
+  // the first beside the label, the others under it.
+  .form-label ~ .form-check {
+    flex-basis: calc(100% - 128px);
+    margin: -6px 0 0 128px;
+  }
+
+  .form-label + formly-field-multicheckbox + .form-check {
+    margin: 0.3rem 0 0;
+  }
 }
 
 // A long list's filter box (`ArrayTypeComponent`; here, as that

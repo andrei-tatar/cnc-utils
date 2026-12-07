@@ -1,4 +1,5 @@
 import { CamPolygon, CamShape } from '../../cam/types';
+import { sameLayer } from '../../cam/svg-layers';
 import { fromPoints, polygonPoints } from '../../cam/arcs';
 import { curveTolerance } from '../../cam/geometry';
 
@@ -28,12 +29,14 @@ export async function applyConvexHull(
       const hullPoints = convexhull.makeHull(allPoints);
       return {
         sourceShapeId: shape.sourceShapeId,
+        ...sameLayer(shape),
         polygons: [fromPoints(hullPoints, true)],
       };
     }
 
     return {
       sourceShapeId: shape.sourceShapeId,
+      ...sameLayer(shape),
       polygons: shape.polygons.map((poly) => {
         if (!poly.close) {
           return poly;

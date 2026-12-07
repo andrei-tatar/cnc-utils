@@ -7,6 +7,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ShapeExporter } from './shape-export';
 import { resolvedModelOf } from '../variables/field';
 import { allShapes, describeShape } from './describe';
+import { oneShapePerLayer, shapeLayers } from './shape-layers';
 import {
   field as transformsField,
   ModelType as TransformsModelType,
@@ -196,6 +197,26 @@ export const field: FormlyFieldConfig = {
       } satisfies HeaderAction,
     ],
     itemActions: [
+      {
+        title: 'One shape per layer: a copy for each of the drawing’s layers',
+        icon: 'M8 2 14 5 8 8 2 5zM2 8l6 3 6-3M2 11l6 3 6-3',
+        shown: (item: any, field: FormlyFieldConfig) =>
+          item?.type === 'svg' &&
+          shapeLayers(item.id, allShapes(field)).length > 1,
+        async run({ injector, item }) {
+          // Lazily, as the import dialog's: the configs don't load the app.
+          const [{ ModelStore }, { generateId }] = await Promise.all([
+            import('../../services/model-store.service'),
+            import('../../../util'),
+          ]);
+          const store = injector.get(ModelStore);
+          const model = store.value;
+          store.set({
+            ...model,
+            shapes: await oneShapePerLayer(model.shapes, item.id, generateId),
+          });
+        },
+      } satisfies ItemAction,
       {
         title: 'Export as SVG (mm), e.g. for a laser cutter',
         icon: 'M8 2.5v7.5M4.8 6.8 8 10l3.2-3.2M2.5 11v2.5h11V11',

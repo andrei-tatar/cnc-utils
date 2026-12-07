@@ -21,6 +21,11 @@ export type CamShape = {
   polygons: CamPolygon[];
   /** Material every operation leaves standing (see `src/cam/tabs.ts`). */
   tabs?: CamTab[];
+  /**
+   * The Inkscape layer an SVG's path was drawn in (`src/cam/svg-layers.ts`),
+   * kept by the transforms that keep shapes apart.
+   */
+  layer?: string;
 };
 
 /**

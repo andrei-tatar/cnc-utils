@@ -79,7 +79,10 @@ export function describeShape(
     case 'model':
       return shape['fileName'] ? `3D model ${shape['fileName']}` : '3D model';
     case 'svg':
-      return shape['fileName'] ? `svg ${shape['fileName']}` : 'svg';
+      return (
+        (shape['fileName'] ? `svg ${shape['fileName']}` : 'svg') +
+        layersNote(shape['svgLayers'])
+      );
     case 'text': {
       const text = String(shape['text'] ?? '')
         .replace(/\s+/g, ' ')
@@ -93,7 +96,7 @@ export function describeShape(
       return `copy of ${
         other.name ||
         (depth < 2 ? describeShape(other, shapes, depth + 1) : '…')
-      }`;
+      }${layersNote(shape['copyLayers'])}`;
     }
     case 'boolean': {
       // Boolean shapes can reference each other; don't recurse forever.
@@ -119,6 +122,13 @@ export function describeShape(
 }
 
 /** The whole model, from any field in the form. */
+/** The Inkscape layers a shape picks, for its description. */
+function layersNote(layers: unknown): string {
+  return Array.isArray(layers) && layers.length
+    ? ` (${layers.join(', ')})`
+    : '';
+}
+
 export function rootModel(field: FormlyFieldConfig | undefined): any {
   while (field?.parent) {
     field = field.parent;

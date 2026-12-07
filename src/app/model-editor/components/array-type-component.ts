@@ -68,6 +68,8 @@ export type HeaderAction = {
 export type ItemAction = {
   title: string;
   icon: string;
+  /** Whether it's shown for `item` (always, without). */
+  shown?(item: any, field: FormlyFieldConfig): boolean;
   run(context: {
     injector: Injector;
     /** The list's field. */
@@ -888,22 +890,30 @@ export const FILTER_FROM = 8;
                     >
                   }
                   @for (action of itemActions; track action.title) {
-                    <button
-                      class="btn btn-sm item-action-button"
-                      type="button"
-                      [title]="action.title"
-                      [attr.aria-label]="
-                        action.title + ': ' + itemName(field.model)
-                      "
-                      (click)="
-                        $event.stopPropagation();
-                        runItemAction(action, field.model)
-                      "
-                    >
-                      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
-                        <path [attr.d]="action.icon" />
-                      </svg>
-                    </button>
+                    @if (
+                      !action.shown || action.shown(field.model, this.field)
+                    ) {
+                      <button
+                        class="btn btn-sm item-action-button"
+                        type="button"
+                        [title]="action.title"
+                        [attr.aria-label]="
+                          action.title + ': ' + itemName(field.model)
+                        "
+                        (click)="
+                          $event.stopPropagation();
+                          runItemAction(action, field.model)
+                        "
+                      >
+                        <svg
+                          class="icon"
+                          viewBox="0 0 16 16"
+                          aria-hidden="true"
+                        >
+                          <path [attr.d]="action.icon" />
+                        </svg>
+                      </button>
+                    }
                   }
                   @if (dialog) {
                     <button

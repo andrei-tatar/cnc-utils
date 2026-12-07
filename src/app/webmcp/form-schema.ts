@@ -13,6 +13,8 @@ export type FieldInfo = {
     | 'text'
     | 'boolean'
     | 'choice'
+    /** Several of a list, as an array (an SVG's layers, by name). */
+    | 'choices'
     | 'file'
     | 'font'
     | 'list'
@@ -228,6 +230,8 @@ function kindOf(field: FormlyFieldConfig): FieldInfo['kind'] | null {
     case 'select':
     case 'radio':
       return 'choice';
+    case 'multicheckbox':
+      return 'choices';
     case 'file':
       return 'file';
     case 'font':

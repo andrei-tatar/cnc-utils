@@ -14,6 +14,7 @@ import {
   GeometrySettings,
   useGeometry,
 } from '../../cam/geometry';
+import { inPickedLayers, layerOf } from '../../cam/svg-layers';
 
 const patchApi = lazy(async () => {
   // Workers have no DOMParser; SVGLoader needs one.
@@ -59,10 +60,16 @@ function elementsByTagNames(root: any, selectors: string): any[] {
 
 const svgLoader = new SVGLoader();
 
+/**
+ * The drawing's paths, a shape each, tagged with the Inkscape layer they're
+ * in (`CamShape.layer`). With `layers` picked, only the paths in those;
+ * otherwise all but those in layers hidden in Inkscape.
+ */
 export async function importSvg(
   svgText: string,
   sourceId: string,
   geometry?: GeometrySettings,
+  layers?: string[] | null,
 ): Promise<CamShape[]> {
   useGeometry(geometry);
   await patchApi.value;
@@ -71,10 +78,19 @@ export async function importSvg(
 
   const parsed = svgLoader.parse(svgText);
   for (const path of parsed.paths) {
+    const layer = layerOf(
+      path.userData?.['node'] as Parameters<typeof layerOf>[0],
+    );
+    if (!inPickedLayers(layer, layers)) {
+      continue;
+    }
     const camShape: CamShape = {
       sourceShapeId: sourceId,
       polygons: [],
     };
+    if (layer) {
+      camShape.layer = layer.name;
+    }
     shapes.push(camShape);
 
     for (const shape of path.subPaths) {
