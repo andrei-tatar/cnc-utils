@@ -5,7 +5,12 @@ import {
   normalize,
   offsetRegion,
 } from '../../cam/kernel';
-import { reversePolygon, signedArea, windingNumber } from '../../cam/arcs';
+import {
+  polygonsBounds,
+  reversePolygon,
+  signedArea,
+  windingNumber,
+} from '../../cam/arcs';
 import { CamPolygon, CamShape } from '../../cam/types';
 
 /**
@@ -37,6 +42,20 @@ export async function regionOf(polygons: CamPolygon[]): Promise<Region> {
 export async function inflate(region: Region, delta: number): Promise<Region> {
   if (!region.length) return [];
   return offsetRegion(region, delta);
+}
+
+/**
+ * How many insets `step` apart a region takes at most before nothing is
+ * left: none of it is further than half its box's narrower side from its
+ * edge. Loops that inset until the region is gone stop there too, so a
+ * region the kernel got wrong (one that doesn't shrink) can't keep them
+ * going for ever.
+ */
+export function mostInsets(region: Region, step: number): number {
+  if (!region.length || !(step > 0)) return 0;
+  const { minX, minY, maxX, maxY } = polygonsBounds(region);
+  const across = Math.min(maxX - minX, maxY - minY);
+  return Number.isFinite(across) ? Math.ceil(across / 2 / step) + 1 : 0;
 }
 
 export async function combine(

@@ -86,14 +86,14 @@ pub fn offset_region(region: &[Pline], delta: f64) -> Vec<Pline> {
     // CavalierContours offsets to the left of travel: into a
     // counter-clockwise outline. Growing is to the right.
     let result = shape.parallel_offset(-delta, ShapeOffsetOptions::default());
-    let result = clean_loops(
+    let result = without_stray_holes(clean_loops(
         result
             .ccw_plines
             .into_iter()
             .chain(result.cw_plines)
             .map(|p| p.polyline)
             .collect(),
-    );
+    ));
     if kept_its_side(region, &result, delta) {
         result
     } else {
@@ -103,6 +103,30 @@ pub fn offset_region(region: &[Pline], delta: f64) -> Vec<Pline> {
 
 /// Segments shorter than this are merged before a shape offset (mm).
 const SHORT: f64 = 1e-4;
+
+/// The loops less any hole (a clockwise loop) that lies in no outline.
+///
+/// Shrinking an outline whose edge zig-zags in steps of a few hundredths of
+/// a millimetre, CavalierContours can leave a speck of a loop the wrong way
+/// round (a few microns across) out where an inverted corner was. A hole
+/// with nothing round it isn't a region: it doesn't shrink when offset
+/// again, so a pocket insetting until nothing is left never got there.
+fn without_stray_holes(loops: Vec<Pline>) -> Vec<Pline> {
+    if loops.iter().all(|p| area(p) > 0.0) {
+        return loops;
+    }
+    let outlines: Vec<Pline> = loops.iter().filter(|p| area(p) > 0.0).cloned().collect();
+    let winding = Winding::new(&outlines);
+    loops
+        .into_iter()
+        .filter(|p| {
+            area(p) > 0.0
+                || segments(p)
+                    .first()
+                    .is_some_and(|s| winding.at(s.midpoint()) > 0)
+        })
+        .collect()
+}
 
 /// Whether an offset region keeps to its side of the region it came from:
 /// shrunk, it lies within it; grown, it covers it. Checked just beside the
@@ -842,6 +866,170 @@ mod tests {
             total_area(&shrunk)
         );
         assert_eq!(shrunk.len(), 2);
+    }
+
+    /// An opening of a drawing exported with zig-zag edges (steps of a few
+    /// hundredths of a millimetre): shrinking it by a bit's radius left a
+    /// speck of a hole outside it, which no further offset took away.
+    const ZIGZAG: &[(f64, f64)] = &[
+        (212.21, -166.12),
+        (209.93, -166.33),
+        (209.73, -166.36),
+        (207.47, -166.86),
+        (207.24, -166.93),
+        (206.08, -167.32),
+        (205.94, -167.37),
+        (205.93, -167.36),
+        (143.38, -190.65),
+        (143.39, -190.66),
+        (143.11, -190.76),
+        (141.17, -191.63),
+        (140.73, -191.86),
+        (138.95, -192.94),
+        (138.63, -193.16),
+        (137.0, -194.46),
+        (136.6, -194.83),
+        (135.19, -196.28),
+        (134.91, -196.6),
+        (133.67, -198.25),
+        (133.4, -198.67),
+        (132.32, -200.56),
+        (132.22, -200.75),
+        (131.39, -202.77),
+        (131.25, -203.14),
+        (130.69, -205.23),
+        (130.63, -205.52),
+        (130.31, -207.74),
+        (130.28, -208.11),
+        (130.26, -210.19),
+        (130.28, -210.67),
+        (130.51, -212.74),
+        (130.58, -213.13),
+        (131.09, -215.22),
+        (131.17, -215.47),
+        (132.02, -217.71),
+        (132.08, -217.84),
+        (133.14, -219.83),
+        (133.34, -220.14),
+        (134.6, -221.91),
+        (134.83, -222.2),
+        (136.32, -223.8),
+        (136.58, -224.05),
+        (138.19, -225.4),
+        (138.52, -225.65),
+        (140.43, -226.88),
+        (140.5, -226.93),
+        (140.84, -227.1),
+        (140.95, -227.16),
+        (205.64, -261.29),
+        (205.72, -261.33),
+        (207.82, -262.27),
+        (208.21, -262.42),
+        (210.21, -263.03),
+        (210.67, -263.14),
+        (212.65, -263.48),
+        (213.24, -263.54),
+        (215.2, -263.62),
+        (215.65, -263.62),
+        (217.8, -263.43),
+        (218.19, -263.37),
+        (220.17, -262.96),
+        (220.69, -262.81),
+        (222.71, -262.1),
+        (222.96, -261.99),
+        (224.92, -261.01),
+        (225.27, -260.81),
+        (227.03, -259.63),
+        (227.34, -259.41),
+        (228.29, -258.63),
+        (230.7, -256.5),
+        (230.71, -256.49),
+        (230.98, -256.25),
+        (235.17, -252.39),
+        (235.24, -252.33),
+        (235.43, -252.15),
+        (235.44, -252.15),
+        (239.6, -248.22),
+        (239.9, -247.93),
+        (243.77, -244.12),
+        (243.83, -244.06),
+        (244.06, -243.84),
+        (248.31, -239.52),
+        (248.41, -239.41),
+        (248.5, -239.3),
+        (248.61, -239.18),
+        (252.21, -235.39),
+        (252.24, -235.36),
+        (252.44, -235.14),
+        (255.52, -231.76),
+        (255.62, -231.64),
+        (257.15, -229.75),
+        (257.2, -229.66),
+        (258.4, -227.7),
+        (258.53, -227.44),
+        (259.45, -225.42),
+        (259.56, -225.13),
+        (260.22, -222.98),
+        (260.28, -222.7),
+        (260.64, -220.64),
+        (260.71, -220.0),
+        (260.79, -218.18),
+        (260.78, -217.57),
+        (260.6, -215.47),
+        (260.54, -215.1),
+        (260.1, -213.06),
+        (259.98, -212.62),
+        (259.26, -210.54),
+        (259.16, -210.32),
+        (258.17, -208.34),
+        (257.93, -207.94),
+        (256.86, -206.34),
+        (256.52, -205.88),
+        (256.52, -205.87),
+        (256.0, -205.24),
+        (255.88, -205.1),
+        (255.88, -205.09),
+        (228.1, -173.06),
+        (228.1, -173.07),
+        (227.91, -172.86),
+        (226.44, -171.36),
+        (226.08, -171.04),
+        (224.45, -169.76),
+        (224.07, -169.5),
+        (222.3, -168.44),
+        (221.87, -168.22),
+        (219.98, -167.39),
+        (219.57, -167.25),
+        (217.55, -166.65),
+        (217.22, -166.57),
+        (215.13, -166.23),
+        (214.68, -166.18),
+        (212.52, -166.11),
+    ];
+
+    #[test]
+    fn shrinking_leaves_no_stray_hole() {
+        let mut outline = Pline::with_capacity(ZIGZAG.len(), true);
+        for &(x, y) in ZIGZAG {
+            outline.add(x, y, 0.0);
+        }
+        // As a pocket reads it: joined a hair out, then the bit's radius in.
+        let region = inflate(&[outline], 0.02, Join::Round, End::Polygon, 2.0, 0.01);
+        let area = offset_region(&region, -3.02);
+        let outlines: Vec<Pline> = area
+            .iter()
+            .filter(|p| super::area(p) > 0.0)
+            .cloned()
+            .collect();
+        let winding = Winding::new(&outlines);
+        for hole in area.iter().filter(|p| super::area(p) < 0.0) {
+            assert!(
+                winding.at(segments(hole)[0].midpoint()) > 0,
+                "a hole outside every outline"
+            );
+        }
+        // Far enough in, nothing is left.
+        assert!(offset_region(&area, -60.0).is_empty());
     }
 
     #[test]

@@ -18,7 +18,7 @@ import {
 import { Heightmap } from '../../cam/simulate';
 import { simplifyPoints } from '../../cam/simplify';
 import { CamPoint, CamPolygon, CamVertex } from '../../cam/types';
-import { inflate, regionOf } from './regions';
+import { inflate, mostInsets, regionOf } from './regions';
 
 /** How an end mill clears down to a surface. */
 export type SurfaceClearingOptions = {
@@ -140,7 +140,8 @@ export async function clearOverSurface(
     type Ring = { loops: CamPolygon[]; inner: Ring[] };
     const roots: Ring[] = islands(area).map((loops) => ({ loops, inner: [] }));
     let outer = roots;
-    for (let k = 1; step > 0; k++) {
+    const most = mostInsets(area, step);
+    for (let k = 1; k <= most; k++) {
       const ring = islands(await inflate(area, -step * k)).map((loops) => ({
         loops,
         inner: [] as Ring[],

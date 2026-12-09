@@ -13,6 +13,7 @@ import { orderPoints } from '../../cam/travel-order';
 import { enterCut } from '../../cam/ramp';
 import { rasterLines, rasterPaths, staysInside } from '../../cam/raster';
 import { booleanOperation, inflatePaths, offsetRegion } from '../../cam/kernel';
+import { mostInsets } from './regions';
 import {
   bulgeOf,
   polygonPoints,
@@ -315,7 +316,8 @@ async function getShapeOutlines(
   if (!(step > 0)) {
     return outlines;
   }
-  for (let k = 1; ; k++) {
+  const most = mostInsets(area, step);
+  for (let k = 1; k <= most; k++) {
     const level = await offsetRegion(area, -step * k);
     if (!level.length) {
       break;
