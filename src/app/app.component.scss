@@ -5,6 +5,10 @@
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+  // Contains absolutely placed elements with no positioned ancestor (the
+  // lists' visually hidden live regions), which would otherwise lengthen the
+  // page past the window.
+  position: relative;
 }
 
 .layout {
