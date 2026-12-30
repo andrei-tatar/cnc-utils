@@ -935,7 +935,8 @@ export class GCodeBuilder {
 
     if (o.header) {
       gcode.push(
-        'G90 G21 G17 G94 G40 G49 G80 ; absolute, millimetres, XY plane, feed per minute, no offsets or cycles',
+        // No G49: a tool changer's (or probing macro's) tool length offset stays.
+        'G90 G21 G17 G94 G40 G80 ; absolute, millimetres, XY plane, feed per minute, no cutter offset or cycle',
       );
     }
 

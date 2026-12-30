@@ -86,8 +86,9 @@ export type GcodeOptions = {
   /** Default plunge feed rate (mm/min), for tools without their own. */
   plungeFeedRate: number;
   /**
-   * Start with G90 G21 G17 G94 G40 G49 G80 (absolute, millimetres, XY plane,
-   * feed per minute, no cutter or tool length offset, no canned cycle).
+   * Start with G90 G21 G17 G94 G40 G80 (absolute, millimetres, XY plane,
+   * feed per minute, no cutter offset, no canned cycle). The tool length
+   * offset is left as it is: G49 would drop the one a tool changer set.
    */
   header: boolean;
   /**

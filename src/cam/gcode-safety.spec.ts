@@ -124,9 +124,14 @@ describe('checkGcode', () => {
 
   it('starts by resetting the modes a job relies on', () => {
     const first = new GCodeBuilder().goToSafeHeight().build().split('\n')[0];
-    for (const word of ['G90', 'G21', 'G17', 'G94', 'G40', 'G49', 'G80']) {
+    for (const word of ['G90', 'G21', 'G17', 'G94', 'G40', 'G80']) {
       expect(first.split(';')[0].split(' ')).toContain(word);
     }
+  });
+
+  it('keeps the tool length offset a tool changer set (no G49)', () => {
+    const gcode = new GCodeBuilder().goToSafeHeight().stopProgram().build();
+    expect(gcode).not.toMatch(/G49/);
   });
 });
 

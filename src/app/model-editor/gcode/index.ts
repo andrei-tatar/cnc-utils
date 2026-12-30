@@ -311,7 +311,7 @@ export const field: FormlyFieldConfig = {
           defaultValue: d.header,
           props: {
             label:
-              'start with G90 G21 G17 G94 G40 G49 G80 (absolute, mm, XY plane, feed per minute, no offsets or cycles)',
+              'start with G90 G21 G17 G94 G40 G80 (absolute, mm, XY plane, feed per minute, no cutter offset or cycle)',
           },
         },
         {
